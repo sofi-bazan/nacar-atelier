@@ -1,0 +1,101 @@
+# -----------------------------------------------------------------------------
+# netlify.toml
+#
+# Configuración de Netlify: cómo se arma el sitio, dónde están las funciones
+# (la API), las redirecciones y los encabezados de seguridad.
+# Netlify lo lee en cada deploy, y `netlify dev` también en local.
+# -----------------------------------------------------------------------------
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  # Versión de Node con la que Netlify arma el sitio y corre las funciones.
+  NODE_VERSION = "22"
+
+[functions]
+  # esbuild empaqueta cada función con sus dependencias (más rápido y liviano).
+  node_bundler = "esbuild"
+
+[dev]
+  # `netlify dev` levanta Vite en el 5173 y lo publica, junto con las
+  # funciones, en http://localhost:8888 (la URL que se usa en local).
+  framework = "#custom"
+  command = "npm run dev:front"
+  targetPort = 5173
+  port = 8888
+  autoLaunch = false
+
+# -----------------------------------------------------------------------------
+# Redirecciones (el orden importa: gana la primera que coincide)
+# -----------------------------------------------------------------------------
+
+# La API: /api/productos → la función netlify/functions/productos.js
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+# React Router maneja las rutas en el navegador (/catalogo, /producto/...,
+# /gestion). Cualquier ruta que no sea un archivo devuelve index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# -----------------------------------------------------------------------------
+# Encabezados de seguridad (se aplican a todas las respuestas)
+# -----------------------------------------------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # La Content-Security-Policy NO está acá: se genera en el build, en
+    # dist/_headers (ver vite.config.js). Motivo: netlify dev también aplica
+    # estos encabezados en local, y la CSP estricta bloquea el script que
+    # Vite inyecta para la recarga en caliente, rompiendo el desarrollo.
+
+    # SEGURIDAD: clickjacking. Impide que otro sitio muestre la tienda (o el
+    # panel) dentro de un iframe invisible para engañar a quien hace clic.
+    # Es lo mismo que frame-ancestors, para navegadores viejos.
+    X-Frame-Options = "DENY"
+
+    # SEGURIDAD: evita que el navegador "adivine" el tipo de un archivo y,
+    # por ejemplo, ejecute como script algo que se sirvió como texto.
+    X-Content-Type-Options = "nosniff"
+
+    # SEGURIDAD: al salir a otro sitio (WhatsApp, Instagram) solo se envía el
+    # dominio, no la ruta completa (que podría incluir /gestion o filtros).
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+    # SEGURIDAD: HSTS. Obliga al navegador a usar siempre HTTPS durante un
+    # año, así nadie en una red wifi pública puede forzar una conexión sin
+    # cifrar y robar la cookie de sesión.
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
+    # SEGURIDAD: apaga funciones del navegador que la tienda no usa, para que
+    # un script inyectado no pueda pedir cámara, micrófono o ubicación.
+    # (Subir fotos desde el celular usa un <input type="file">, que no
+    # necesita estos permisos.)
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+
+# El panel no tiene que aparecer en Google. robots.txt pide no rastrearlo y
+# este encabezado pide no indexarlo aunque alguien lo enlace.
+[[headers]]
+  for = "/gestion"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/gestion/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# Los archivos de /assets llevan un hash en el nombre (cambia con cada build),
+# así que el navegador los puede guardar en caché un año. Esto ahorra tráfico
+# y créditos de Netlify.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

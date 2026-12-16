@@ -1,0 +1,73 @@
+/*
+ * variables.css
+ *
+ * Variables de diseño de Nacar Atelier: colores, tipografías, espacios y
+ * medidas. Todo el CSS del proyecto usa estas variables, así un cambio de
+ * color o de fuente se hace en un solo lugar.
+ *
+ * Los colores salen de la sección "Identidad de marca" de la especificación
+ * (aproximados, tomados del Instagram y del catálogo). Nada de negro puro ni
+ * colores saturados: lo que tiene que resaltar son las fotos de las piezas.
+ *
+ * Contraste (accesibilidad, mínimo 4,5:1 para texto común):
+ *   - Marrón oscuro sobre crema: 11,8:1  → texto y títulos.
+ *   - Taupe sobre crema: 3,9:1           → NO alcanza para texto chico; solo
+ *                                          para el logo y textos grandes.
+ *   - Dorado sobre crema: 2,9:1          → solo líneas, iconos y bordes,
+ *                                          nunca texto.
+ *   Por eso se agrega --color-texto-suave (un taupe más oscuro, 5,9:1) para
+ *   textos secundarios como precios tachados o aclaraciones.
+ */
+:root {
+  /* --- Colores de la marca --- */
+  --color-fondo: #f4ede4; /* crema o arena claro: fondo principal */
+  --color-fondo-2: #e8dccd; /* beige: bloques y fondo secundario */
+  --color-texto: #3b2a20; /* marrón oscuro: texto y títulos */
+  --color-acento: #a9875c; /* dorado tostado: líneas, iconos, bordes */
+  --color-taupe: #8c7259; /* taupe: logo y bloques destacados */
+  --color-foto: #fbf8f4; /* blanco cálido: fondo de las fotos de producto */
+
+  /* --- Derivados (no están en la guía; agregados por accesibilidad) --- */
+  --color-texto-suave: #6e5642; /* texto secundario con contraste suficiente */
+  --color-linea: rgb(169 135 92 / 45%); /* dorado translúcido para líneas finas */
+  --color-agotado: #9a8f86; /* gris cálido para productos agotados */
+
+  /* --- Tipografías (servidas desde el propio sitio, ver main.jsx) --- */
+  --fuente-titulos: 'Cormorant Garamond', 'Times New Roman', serif;
+  --fuente-texto: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  --fuente-manuscrita: 'Great Vibes', 'Cormorant Garamond', cursive;
+
+  /* Espaciado de letras de los títulos y etiquetas en mayúsculas */
+  --espaciado-titulos: 0.22em;
+  --espaciado-etiquetas: 0.16em;
+
+  /* --- Tamaños de letra (mobile first; crecen en pantallas grandes) --- */
+  --texto-xs: 0.75rem;
+  --texto-s: 0.875rem;
+  --texto-m: 1rem;
+  --texto-l: 1.25rem;
+  --texto-xl: 1.75rem;
+  --texto-xxl: 2.25rem;
+
+  /* --- Espacios: "mucho aire", como en el catálogo --- */
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 1rem;
+  --espacio-4: 1.5rem;
+  --espacio-5: 2.5rem;
+  --espacio-6: 4rem;
+
+  /* --- Medidas --- */
+  --ancho-maximo: 72rem; /* ancho máximo del contenido en escritorio */
+  --alto-tactil: 44px; /* alto mínimo de botones y links tocables */
+  --borde-fino: 1px solid var(--color-linea);
+  --radio: 2px; /* bordes casi rectos: nada de tarjetas redondeadas */
+}
+
+/* En pantallas grandes los títulos crecen un poco. */
+@media (min-width: 48rem) {
+  :root {
+    --texto-xl: 2.25rem;
+    --texto-xxl: 3rem;
+  }
+}

@@ -1,0 +1,6 @@
+# El panel de administración no tiene que aparecer en los buscadores.
+# Ojo: esto no es seguridad (cualquiera puede leer este archivo). La
+# protección real del panel es el login, verificado en el servidor.
+User-agent: *
+Disallow: /gestion
+Disallow: /api/

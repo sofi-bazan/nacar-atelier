@@ -1,0 +1,126 @@
+/*
+ * base.css
+ *
+ * Estilos generales que aplican a todo el sitio (tienda y panel): reseteo
+ * básico, tipografía y clases de uso común. Los estilos propios de cada
+ * página o componente van en su propio archivo .css al lado del componente.
+ */
+
+/* --- Reseteo mínimo --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--fuente-texto);
+  font-weight: 300;
+  font-size: var(--texto-m);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* --- Títulos: serif fina, en mayúsculas y con letras espaciadas --- */
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-titulos);
+}
+
+h1 {
+  font-size: var(--texto-xxl);
+}
+h2 {
+  font-size: var(--texto-xl);
+}
+h3 {
+  font-size: var(--texto-l);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+/* Foco visible para navegar con teclado (accesibilidad). */
+:focus-visible {
+  outline: 1px solid var(--color-texto);
+  outline-offset: 3px;
+}
+
+/* --- Clases de uso común --- */
+
+/* Etiqueta en sans serif, mayúsculas espaciadas: "COLLAR", "PULSERA". */
+.etiqueta {
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-xs);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-etiquetas);
+}
+
+/* Acento manuscrito: solo para una o dos frases cortas por página. */
+.manuscrita {
+  font-family: var(--fuente-manuscrita);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Texto solo para lectores de pantalla (invisible en pantalla). */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Contenedor centrado con el ancho máximo del sitio. */
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-maximo);
+  margin-inline: auto;
+  padding-inline: var(--espacio-4);
+}
+
+/* Respeta a quien pidió menos movimiento en su sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

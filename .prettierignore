@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.netlify/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+docs/especificacion.md
+scripts/datos-prueba.json

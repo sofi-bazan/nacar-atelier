@@ -1,0 +1,29 @@
+# Dependencias
+node_modules/
+
+# Build de Vite
+dist/
+
+# SEGURIDAD: las claves (Mongo, JWT, Cloudinary, Resend) viven en .env y nunca
+# se suben al repo. Si se filtraran, cualquiera podría leer o borrar la base,
+# firmar sesiones de administradora o usar la cuenta de Cloudinary.
+.env
+.env.*
+!.env.example
+
+# Carpeta local de Netlify CLI (contiene el id del sitio y caché)
+.netlify/
+
+# Base de datos local de desarrollo (npm run db:local)
+.datos-locales/
+
+# Resultados de tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+*.log
