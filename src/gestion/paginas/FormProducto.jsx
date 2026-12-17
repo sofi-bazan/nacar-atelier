@@ -593,7 +593,13 @@ export default function FormProducto() {
         {!esNuevo && <Fotos producto={producto} onCambio={setProducto} />}
 
         <div className="formulario__acciones">
-          <BotonCargando cargando={guardando}>
+          {/* Mientras no llegan los materiales no se puede guardar: el material es
+              obligatorio y el selector todavía está vacío. Con una conexión
+              lenta, tocar antes daba un error confuso. */}
+          <BotonCargando
+            cargando={guardando || !materiales.datos}
+            textoCargando={guardando ? 'Guardando…' : 'Cargando…'}
+          >
             {esNuevo ? 'Crear como borrador' : 'Guardar cambios'}
           </BotonCargando>
           {esNuevo && (

@@ -21,7 +21,10 @@
     "db:indices": "node --env-file=.env scripts/crear-indices.js",
     "db:datos-prueba": "node --env-file=.env scripts/cargar-datos-prueba.js",
     "crear-admin": "node --env-file=.env scripts/crear-admin.js",
-    "limpiar-fotos": "node --env-file=.env scripts/limpiar-fotos.js"
+    "limpiar-fotos": "node --env-file=.env scripts/limpiar-fotos.js",
+    "test:e2e": "playwright test",
+    "respaldar": "node --env-file=.env scripts/respaldar.js",
+    "restaurar": "node --env-file=.env scripts/restaurar.js"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",
