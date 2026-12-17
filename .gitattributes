@@ -1,0 +1,13 @@
+# Finales de línea del proyecto: siempre LF (el de Linux y Mac), también en
+# Windows. Sin esto, con core.autocrlf=true, git convierte los archivos a CRLF
+# al hacer checkout y Prettier (que espera LF) marca todo el proyecto.
+# text=auto: git decide qué es texto; las imágenes y otros binarios no se tocan.
+* text=auto eol=lf
+
+# Binarios explícitos (por las dudas): nunca se convierten.
+*.jpeg binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.woff binary
+*.woff2 binary
