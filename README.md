@@ -4,7 +4,7 @@ Tienda web de **Nacar Atelier**, una marca de accesorios de Mendoza, Argentina (
 
 Es un **catálogo de consulta**: las clientas ven los productos, arman una lista y consultan por WhatsApp, donde se cierra la venta. No hay pago dentro de la página. La dueña maneja productos, fotos, stock y descuentos desde un panel privado.
 
-> Estado: **tienda, panel y fotos completos** (etapas 1 a 7). Falta el cierre (etapa 8): Atlas, Resend con dominio propio, deploy en Netlify, tests de punta a punta, CI y manual para la dueña.
+> Estado: **código completo** (etapas 1 a 8), con tests de punta a punta y CI. Falta publicarla: Atlas, Netlify, el dominio y Resend, siguiendo [docs/deploy.md](docs/deploy.md).
 
 ## Stack
 
@@ -27,7 +27,7 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 
 No hace falta instalar nada en forma global: Netlify CLI y Playwright están como dependencias de desarrollo.
 
-Playwright (tests de punta a punta, etapa 8) usa un Chromium propio. Se instala dentro del proyecto, en `node_modules`, con:
+Playwright (tests de punta a punta) usa un Chromium propio. Se instala dentro del proyecto, en `node_modules`, con:
 
 ```bash
 # Git Bash
@@ -116,6 +116,28 @@ Get-Process mongod-x64* | Stop-Process
 | `npm run limpiar-fotos`   | Lista las fotos de Cloudinary que ningún producto usa (`-- --borrar` las borra) |
 | `npm test`                | Corre los tests unitarios y de integración una vez                              |
 | `npm run test:watch`      | Corre los tests y los repite al guardar                                         |
+| `npm run test:e2e`        | Tests de punta a punta con Playwright (levanta su propio servidor y base)       |
+| `npm run respaldar`       | Exporta la base a `respaldos/<fecha>/` (EJSON)                                  |
+| `npm run restaurar`       | Importa un respaldo en una base vacía (`-- respaldos/<fecha> --confirmar`)      |
+
+## Tests de punta a punta
+
+```bash
+npm run test:e2e
+```
+
+Abre la tienda en un Chromium con tamaño de celular (Pixel 7) y prueba lo que haría una persona: armar la lista y consultar por WhatsApp, consultar desde la ficha, ver que una pieza agotada no se pueda sumar, entrar al panel, crear un producto y cambiar el stock.
+
+No usa tu base ni tus claves: `scripts/servidor-e2e.js` levanta su propia base en memoria, carga los datos de prueba, crea un usuario de test y arranca `netlify dev` en el puerto 8899. La primera corrida tarda más (unos 2 minutos), porque arma todo desde cero. En tu compu el resultado sale en la terminal. En la CI, si falla, el reporte HTML queda como archivo descargable de la corrida (_Artifacts_ → `informe-playwright`, se guarda 7 días).
+
+## Integración continua
+
+`.github/workflows/ci.yml` corre en GitHub Actions en cada push a `develop` y en cada pull request a `main`:
+
+1. **calidad:** lint, formato, tests unitarios y de integración, y build.
+2. **e2e:** los tests de punta a punta. Solo corre si pasó la primera.
+
+El resultado se ve en la pestaña **Actions** del repo, y en el pull request como un tilde verde o una cruz roja. No usa ningún secreto.
 
 ## Estructura
 
@@ -127,7 +149,7 @@ src/
   estilos/           variables de color y tipografía, estilos base
 netlify/functions/   la API (una función por endpoint)
   _lib/              código compartido entre funciones
-scripts/             scripts de consola (crear admin, índices, datos de prueba)
+scripts/             scripts de consola (crear admin, índices, datos de prueba, respaldos)
   fotos-demo/        fotos provisorias para los datos de prueba
 tests/               unit/, integracion/, e2e/
 docs/                documentación técnica
@@ -146,3 +168,5 @@ Están todas listadas y explicadas en [.env.example](.env.example). En producci�
 - [docs/api.md](docs/api.md): endpoints de la API.
 - [docs/modelo-de-datos.md](docs/modelo-de-datos.md): colecciones de MongoDB.
 - [docs/seguridad.md](docs/seguridad.md): medidas de seguridad. En el código, cada una está marcada con `// SEGURIDAD:`.
+- [docs/deploy.md](docs/deploy.md): cómo publicarla (Atlas, Netlify, dominio, Resend) y el mantenimiento.
+- [docs/manual-panel.md](docs/manual-panel.md): manual del panel para la dueña.

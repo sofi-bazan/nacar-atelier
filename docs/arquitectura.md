@@ -32,7 +32,7 @@ Netlify ─── sitio estático (React, carpeta dist/)
 | `src/estilos/`            | `variables.css` (colores, fuentes y espacios de la marca) y `base.css`                                                                                                                                                                      |
 | `netlify/functions/`      | La API                                                                                                                                                                                                                                      |
 | `netlify/functions/_lib/` | Código compartido de la API. Netlify no publica sus archivos como endpoints: dentro de una subcarpeta solo lo sería un `index.js` o un archivo con el mismo nombre que la carpeta. El `_` es una convención para que se note que es interno |
-| `scripts/`                | Scripts de consola: base local, índices y datos de prueba (y crear admin, en la etapa 3)                                                                                                                                                    |
+| `scripts/`                | Scripts de consola: base local, índices, datos de prueba, crear admin, fotos, respaldos y servidor e2e                                                                                                                                      |
 | `scripts/lib/`            | Código compartido de los scripts y los tests: esquemas, preparación de la base y datos de prueba                                                                                                                                            |
 | `tests/`                  | `unit/`, `integracion/` y `e2e/`                                                                                                                                                                                                            |
 
@@ -62,9 +62,10 @@ Por ejemplo, `GET /api/productos?categoria=aros`:
 | ------------------------ | ------------------------------------------------------------------- |
 | Tu compu (`npm run dev`) | MongoDB local de `npm run db:local` (puerto 27018)                  |
 | Tests                    | Un MongoDB en memoria por archivo de test, que se borra al terminar |
+| Tests e2e                | Un MongoDB en memoria propio (`scripts/servidor-e2e.js`)            |
 | Producción (Netlify)     | MongoDB Atlas                                                       |
 
-Los tres usan los mismos validadores e índices, porque todos pasan por `scripts/lib/preparar-base.js`.
+Todos usan los mismos validadores e índices, porque todos pasan por `scripts/lib/preparar-base.js`.
 
 ## Cómo funciona la sesión de la administradora
 
@@ -227,3 +228,24 @@ Las fotos **no pasan por las funciones de Netlify**, que tienen límite de tama�
 1. levanta Vite en el puerto 5173;
 2. levanta las funciones;
 3. publica todo junto en el **8888**, con las mismas redirecciones y encabezados que en producción (salvo la CSP, ver [seguridad.md](seguridad.md)).
+
+## Tests de punta a punta y CI
+
+```text
+npm run test:e2e
+  └─ Playwright (playwright.config.js)
+       ├─ webServer: node scripts/servidor-e2e.js
+       │    ├─ MongoDB en memoria → preparar-base + datos de prueba + admin "e2e"
+       │    └─ netlify dev en :8899 (Vite adentro), Cloudinary falso, JWT al azar
+       └─ tests/e2e/*.spec.js en un Chromium tamaño celular (Pixel 7)
+
+GitHub Actions (.github/workflows/ci.yml), en push a develop y PR a main:
+  calidad: lint → formato → vitest → build
+  e2e (si pasó calidad): instala Chromium → npm run test:e2e
+```
+
+Los e2e corren de a uno (`workers: 1`) porque comparten la base: un test que cambia el stock lo deja como estaba al terminar.
+
+## Respaldos
+
+`scripts/respaldar.js` exporta cada colección a `respaldos/<fecha>/<colección>.json` en EJSON canónico (mantiene `ObjectId` y `Date`). `scripts/restaurar.js` hace lo inverso, solo sobre colecciones vacías. La lógica está en `scripts/lib/respaldo.js`, con su test de ida y vuelta.

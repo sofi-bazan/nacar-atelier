@@ -1,6 +1,6 @@
 # Seguridad
 
-> Se actualiza en cada etapa. Última: **etapa 6 (fotos con Cloudinary)**.
+> Se actualiza en cada etapa. Última: **etapa 8 (tests de punta a punta, CI y deploy)**.
 
 Toda la seguridad real se resuelve en el servidor (las funciones de Netlify), porque lo que corre en el navegador se puede ver y modificar. En el código, cada medida lleva un comentario `// SEGURIDAD:` (o `# SEGURIDAD:` en los `.toml`) que explica qué ataque evita. Para encontrarlas todas:
 
@@ -118,6 +118,18 @@ git grep -n "SEGURIDAD:"
 | Fotos huérfanas ocupando el plan gratis      | `npm run limpiar-fotos` las lista (y con `--borrar` las borra). Ignora las de menos de 24 horas, por si es una subida en curso                                                                                                  | `scripts/limpiar-fotos.js`                  |
 | CSP                                          | Ya permitía la subida (`connect-src https://api.cloudinary.com`) y las fotos (`img-src https://res.cloudinary.com`)                                                                                                             | `vite.config.js`                            |
 
+### Etapa 8 (cierre)
+
+| Riesgo                                        | Medida                                                                                                                                                  | Dónde                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Subir código roto o con una medida aflojada   | La CI corre lint, formato, los tests (incluidos los de seguridad y la CSP), el build y los e2e en cada push a `develop` y en cada pull request a `main` | `.github/workflows/ci.yml`             |
+| Que la CI pueda modificar el repo             | `permissions: contents: read`: el token de la CI solo puede leer                                                                                        | `ci.yml`                               |
+| Claves reales en la CI                        | La CI no usa ningún secreto: la base es en memoria, Cloudinary se reemplaza por valores falsos y `JWT_SECRET` se genera al azar en cada corrida         | `scripts/servidor-e2e.js`              |
+| Perder los datos (Atlas M0 no hace respaldos) | `npm run respaldar` exporta en EJSON (conserva ids, fechas y tipos). `restaurar` exige `--confirmar` y una base vacía: nunca pisa datos                 | `scripts/respaldar.js`, `restaurar.js` |
+| Respaldos con hashes de contraseña en el repo | `respaldos/` está en `.gitignore`. El respaldo incluye `admins` (hash bcrypt, no la contraseña), así que se guarda en un lugar privado                  | `.gitignore`                           |
+| Usuario de Atlas con demasiados permisos      | El deploy indica un usuario con `readWrite` solo sobre la base de la tienda, nunca _Atlas admin_                                                        | `docs/deploy.md`                       |
+| Mismo `JWT_SECRET` en local y en producción   | El deploy indica generar uno nuevo para Netlify: una cookie firmada en local no sirve en producción                                                     | `docs/deploy.md`                       |
+
 ### Checklist de la especificación
 
 | Prueba                                                               | Estado                                                                                                                                                                                    | Test automático                                      |
@@ -125,8 +137,8 @@ git grep -n "SEGURIDAD:"
 | Login con `{"usuario": {"$ne": null}}` da 400                        | ✅                                                                                                                                                                                        | `admin-login.test.js`                                |
 | Cada endpoint `admin-*` sin cookie da 401                            | ✅ en los que exigen sesión: `admin-sesion`, `admin-password` y los 6 de gestión, en todos sus métodos. `admin-login`, `admin-logout` y `admin-recuperar` no la exigen, por su naturaleza | `admin-sesion.test.js`, `admin-seguridad.test.js`    |
 | Seis intentos fallidos: el sexto da 429                              | ✅                                                                                                                                                                                        | `admin-login.test.js`                                |
-| Sin claves en el repo (`git grep -i secret`)                         | Pendiente (etapa 8)                                                                                                                                                                       | —                                                    |
-| Encabezados en securityheaders.com                                   | Pendiente (después del deploy)                                                                                                                                                            | —                                                    |
+| Sin claves en el repo (`git grep -i secret`)                         | ✅ Solo aparecen nombres de variables y valores de test. `.env` nunca se commiteó (`git log --all -- .env` no muestra nada), y ningún valor real del `.env` aparece en archivos del repo  | —                                                    |
+| Encabezados en securityheaders.com                                   | Pendiente: se revisa después del deploy (ver [deploy.md](deploy.md))                                                                                                                      | —                                                    |
 | `<script>alert(1)</script>` como nombre de producto se ve como texto | ✅ La API lo guarda tal cual y la tienda lo muestra como texto, sin crear ningún `<script>`                                                                                               | `admin-productos.test.js`, `tienda-paginas.test.jsx` |
 
 ### Por qué la CSP no está en `netlify.toml`
@@ -152,6 +164,8 @@ npm 11 bloquea por defecto los scripts de instalación de paquetes. Quedaron blo
 - `esbuild`: verifica su binario;
 - `mongodb-memory-server`: descarga MongoDB por adelantado. Sin el script, lo descarga la primera vez que se usa.
 
-## Pendiente (próximas etapas)
+`npm audit --omit=dev` (solo lo que va a producción): **0 vulnerabilidades** (diciembre de 2026).
 
-Revisión final del checklist después del deploy (etapa 8).
+## Pendiente
+
+Después del deploy: securityheaders.com y el resto de la revisión de [deploy.md](deploy.md#6-revisión-después-de-publicar).
