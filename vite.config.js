@@ -92,5 +92,8 @@ export default defineConfig({
     include: ['tests/unit/**/*.test.{js,jsx}', 'tests/integracion/**/*.test.{js,jsx}'],
     // Los tests de punta a punta (Playwright) se corren aparte.
     exclude: ['tests/e2e/**', 'node_modules/**'],
+    // Los tests de integración levantan un MongoDB en memoria: la primera vez
+    // lo descargan (unos 100 MB), así que se les da más tiempo para preparar.
+    hookTimeout: 180_000,
   },
 })
