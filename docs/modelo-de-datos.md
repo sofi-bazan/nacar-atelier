@@ -147,15 +147,15 @@ Un documento por intento fallido de login (o de contraseña actual) y por pedido
 
 `npm run db:datos-prueba` (o `npm run db:local`, la primera vez) carga los datos de `scripts/datos-prueba.json` y completa lo que el JSON no trae:
 
-| Qué              | Cómo                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `slug`           | Generado del nombre                                                                      |
-| `stock`          | De cada 10 productos: 1 agotado (0), 2 con pocas unidades (2 y 1) y 7 con 5              |
-| `publicadoEn`    | Los primeros 4, hace 1 a 4 días (llevan "Nuevo"); el resto, hace más de 40 días          |
-| `waterproof`     | El del JSON; si no está, el `waterproofPorDefecto` del material                          |
-| `ordenDestacado` | Los 3 destacados, en el orden del JSON                                                   |
-| `fotos`          | Vacío: la tienda muestra la foto de muestra. Las fotos se suman en la etapa 6            |
-| Configuración    | WhatsApp `5492612508683` (el del catálogo, **a confirmar**) e Instagram `nacar_atelier_` |
+| Qué              | Cómo                                                                                                                                                                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slug`           | Generado del nombre                                                                                                                                                                                                                       |
+| `stock`          | De cada 10 productos: 1 agotado (0), 2 con pocas unidades (2 y 1) y 7 con 5                                                                                                                                                               |
+| `publicadoEn`    | Los primeros 4, hace 1 a 4 días (llevan "Nuevo"); el resto, hace más de 40 días                                                                                                                                                           |
+| `waterproof`     | El del JSON; si no está, el `waterproofPorDefecto` del material                                                                                                                                                                           |
+| `ordenDestacado` | Los 3 destacados, en el orden del JSON                                                                                                                                                                                                    |
+| `fotos`          | La foto de muestra (`public/img/muestra-nacar.jpeg`, `publicId: "demo/muestra-nacar"`), la misma para todos. Con ella se pueden publicar, y al eliminarlos no se intenta borrar nada de Cloudinary. Las fotos reales llegan en la etapa 6 |
+| Configuración    | WhatsApp `5492612508683` (el del catálogo, **a confirmar**) e Instagram `nacar_atelier_`                                                                                                                                                  |
 
 Casos especiales, para probar cada situación de la tienda:
 

@@ -76,14 +76,14 @@ Detalles:
 }
 ```
 
-| Campo            | Detalle                                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------- |
-| `coleccion`      | `{ id, nombre, slug }` o `null`                                                                       |
-| `precioFinal`    | Con el descuento vigente, redondeado a la centena. Si no hay descuento, es igual a `precio`           |
-| `descuento`      | Solo si está vigente; si no, `null`. `hasta` puede ser `null` (sin fecha de fin)                      |
-| `disponibilidad` | `disponible`, `ultimas` (stock ≤ umbral), `agotado` o `consultar` (la dueña eligió no mostrar estado) |
-| `etiquetas`      | Algunas de `nuevo`, `oferta`, `waterproof`, `ultimas`, `agotado`, en ese orden                        |
-| `fotos`          | Ordenadas. Vacío mientras el producto no tenga fotos (la tienda muestra una foto de muestra)          |
+| Campo            | Detalle                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coleccion`      | `{ id, nombre, slug }` o `null`                                                                                                                      |
+| `precioFinal`    | Con el descuento vigente, redondeado a la centena. Si no hay descuento, es igual a `precio`                                                          |
+| `descuento`      | Solo si está vigente; si no, `null`. `hasta` puede ser `null` (sin fecha de fin)                                                                     |
+| `disponibilidad` | `disponible`, `ultimas` (stock ≤ umbral), `agotado` o `consultar` (la dueña eligió no mostrar estado)                                                |
+| `etiquetas`      | Algunas de `nuevo`, `oferta`, `waterproof`, `ultimas`, `agotado`, en ese orden                                                                       |
+| `fotos`          | Ordenadas: `{ url, ancho, alto }`. La `url` es de Cloudinary o, en los productos de prueba, `/img/muestra-nacar.jpeg` (la foto de muestra del sitio) |
 
 **Errores:** **400** si un filtro no es válido; por ejemplo, `{"error": "categoria: Opción inválida: ..."}`.
 
