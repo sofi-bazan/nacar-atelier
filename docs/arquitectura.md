@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Se actualiza en cada etapa. Última: **etapa 1 (base del proyecto)**.
+> Se actualiza en cada etapa. Última: **etapa 2 (API pública y base de datos)**.
 
 ## Vista general
 
@@ -24,16 +24,47 @@ Netlify ─── sitio estático (React, carpeta dist/)
 
 ## Carpetas
 
-| Carpeta                   | Contenido                                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------------- |
-| `src/tienda/`             | Páginas y componentes que ven las clientas                                                        |
-| `src/gestion/`            | Panel de administración (carga diferida)                                                          |
-| `src/compartido/`         | Componentes comunes (iconos, separador)                                                           |
-| `src/estilos/`            | `variables.css` (colores, fuentes y espacios de la marca) y `base.css`                            |
-| `netlify/functions/`      | La API                                                                                            |
-| `netlify/functions/_lib/` | Código compartido de la API (Netlify no publica las carpetas que empiezan con `_` como endpoints) |
-| `scripts/`                | Scripts de consola: crear admin, índices y datos de prueba                                        |
-| `tests/`                  | `unit/`, `integracion/` y `e2e/`                                                                  |
+| Carpeta                   | Contenido                                                                                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/tienda/`             | Páginas y componentes que ven las clientas                                                                                                                                                                                                  |
+| `src/gestion/`            | Panel de administración (carga diferida)                                                                                                                                                                                                    |
+| `src/compartido/`         | Componentes comunes (iconos, separador)                                                                                                                                                                                                     |
+| `src/estilos/`            | `variables.css` (colores, fuentes y espacios de la marca) y `base.css`                                                                                                                                                                      |
+| `netlify/functions/`      | La API                                                                                                                                                                                                                                      |
+| `netlify/functions/_lib/` | Código compartido de la API. Netlify no publica sus archivos como endpoints: dentro de una subcarpeta solo lo sería un `index.js` o un archivo con el mismo nombre que la carpeta. El `_` es una convención para que se note que es interno |
+| `scripts/`                | Scripts de consola: base local, índices y datos de prueba (y crear admin, en la etapa 3)                                                                                                                                                    |
+| `scripts/lib/`            | Código compartido de los scripts y los tests: esquemas, preparación de la base y datos de prueba                                                                                                                                            |
+| `tests/`                  | `unit/`, `integracion/` y `e2e/`                                                                                                                                                                                                            |
+
+## Cómo responde un pedido a la API
+
+Por ejemplo, `GET /api/productos?categoria=aros`:
+
+```text
+1. netlify.toml reescribe /api/productos → /.netlify/functions/productos
+2. productos.js (handler):
+   a. ¿Es GET?                       no → 405         (_lib/respuestas.js)
+   b. Lee y valida los parámetros    mal → 400         (_lib/validacion.js)
+   c. obtenerDb(): reusa la conexión si el contenedor está tibio  (_lib/db.js)
+   d. Lee materiales, colecciones y configuración en paralelo     (_lib/catalogo.js)
+   e. Consulta productos publicados con los filtros (usa índices)
+   f. Arma cada producto público: precio final, disponibilidad,
+      etiquetas, solo campos permitidos         (_lib/catalogo.js + _lib/precios.js)
+   g. Ordena y responde 200 con JSON
+   Si algo falla en c–g → 500 genérico, detalle al log
+```
+
+**Reglas de negocio en el servidor:** precio final, disponibilidad y etiquetas se calculan en `_lib/precios.js` en cada pedido y no se guardan, así nunca quedan desactualizados. Son funciones puras (reciben la fecha actual como parámetro) con tests unitarios.
+
+**Bases de datos según dónde se corra:**
+
+| Dónde                    | Base                                                                |
+| ------------------------ | ------------------------------------------------------------------- |
+| Tu compu (`npm run dev`) | MongoDB local de `npm run db:local` (puerto 27018)                  |
+| Tests                    | Un MongoDB en memoria por archivo de test, que se borra al terminar |
+| Producción (Netlify)     | MongoDB Atlas                                                       |
+
+Los tres usan los mismos validadores e índices, porque todos pasan por `scripts/lib/preparar-base.js`.
 
 ## Rutas del front
 
