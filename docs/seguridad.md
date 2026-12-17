@@ -1,6 +1,6 @@
 # Seguridad
 
-> Se actualiza en cada etapa. Última: **etapa 5 (tienda)**.
+> Se actualiza en cada etapa. Última: **etapa 7 (panel)**.
 
 Toda la seguridad real se resuelve en el servidor (las funciones de Netlify), porque lo que corre en el navegador se puede ver y modificar. En el código, cada medida lleva un comentario `// SEGURIDAD:` (o `# SEGURIDAD:` en los `.toml`) que explica qué ataque evita. Para encontrarlas todas:
 
@@ -90,6 +90,20 @@ git grep -n "SEGURIDAD:"
 | Links de WhatsApp alterados por un nombre de producto | El número se acepta solo si son dígitos y el mensaje pasa por `encodeURIComponent` (un `&` en un nombre no agrega parámetros)                                                                 | `src/tienda/whatsapp.js`                  |
 | Tabnabbing                                            | Todos los links externos (WhatsApp, Instagram) llevan `rel="noreferrer"`. Lo exige ESLint                                                                                                     | Toda la tienda                            |
 | Datos de más                                          | La tienda solo usa los endpoints públicos, que nunca devuelven stock ni borradores                                                                                                            | —                                         |
+
+### Etapa 7 (panel)
+
+| Riesgo                                        | Medida                                                                                                                                          | Dónde                                  |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| CSRF                                          | Todos los pedidos del panel llevan `X-Requested-With` (la API los rechaza sin él). Un test lo verifica                                          | `src/gestion/api.js`, `panel.test.jsx` |
+| Robo de la sesión                             | El panel nunca lee ni guarda la sesión: viaja en la cookie `HttpOnly`. Pregunta a `admin-sesion` si hay sesión                                  | `Gestion.jsx`                          |
+| Sesión vencida en el medio                    | Cualquier 401 de un `admin-*` vuelve al login con un aviso                                                                                      | `api.js`, `Gestion.jsx`                |
+| Token de recuperación en el historial         | Se lee del fragmento (`#token=`), viaja solo en el cuerpo del pedido y, al usarlo, se borra de la barra de direcciones (`history.replaceState`) | `Acceso.jsx`                           |
+| Contraseñas que el navegador autocompleta mal | `autocomplete="current-password"` / `"new-password"`, para que el gestor de contraseñas no ofrezca la vieja al cambiarla                        | `Acceso.jsx`, `Cuenta.jsx`             |
+| Borrar por error                              | Eliminar pide confirmación y ofrece pasar a borrador como alternativa (especificación)                                                          | `FormProducto.jsx`                     |
+| Doble envío                                   | Los botones se desactivan mientras se guarda; el − y + de stock esperan la respuesta antes del próximo toque                                    | `componentes.jsx`, `Productos.jsx`     |
+| El panel en buscadores                        | `<meta name="robots" content="noindex">`, además del encabezado y `robots.txt`                                                                  | `Gestion.jsx`                          |
+| Peso y exposición del código del panel        | Se carga aparte (`React.lazy`), con su propio CSS. Igual, ver el código del panel no da acceso a nada: todo lo protege el servidor              | `App.jsx`                              |
 
 ### Checklist de la especificación
 

@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Se actualiza en cada etapa. Última: **etapa 5 (tienda)**.
+> Se actualiza en cada etapa. Última: **etapa 7 (panel), adelantada antes de la 6 (fotos)**.
 
 ## Vista general
 
@@ -153,6 +153,41 @@ App.jsx (rutas)
 | Estilos                        | `src/tienda/tienda.css`            | Toda la tienda, mobile first                                   |
 
 **La lista de consulta** se guarda en el navegador (`localStorage`, clave `nacar-lista-v1`) y no toca la base. Al abrir `/lista`, se vuelven a pedir los productos para actualizar precios y detectar los agotados o los que ya no están, que no entran en el mensaje.
+
+## Cómo está armado el panel
+
+```text
+App.jsx ── /gestion/* (React.lazy: se descarga aparte)
+└─ Gestion.jsx
+   ├─ ContextoSesion: { usuario, ingresar, salir }
+   │    usuario: undefined (consultando) · null (sin sesión) · "duena"
+   ├─ /gestion/olvide, /gestion/recuperar  (sin sesión)
+   └─ cualquier otra ruta:
+        sin sesión → Login
+        con sesión → LayoutPanel (barra, menú, pantalla)
+             /gestion                  Productos (lista, stock, descuentos)
+             /gestion/productos/nuevo  FormProducto (alta)
+             /gestion/productos/:id    FormProducto (edición, publicar, eliminar)
+             /gestion/destacados       Destacados
+             /gestion/colecciones      Colecciones
+             /gestion/materiales       Materiales
+             /gestion/tienda           Datos de la tienda
+             /gestion/cuenta           Cambiar contraseña
+```
+
+| Pieza        | Archivo                       | Para qué                                                                                                              |
+| ------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `pedirAdmin` | `src/gestion/api.js`          | Pedidos a los `admin-*`, siempre con `X-Requested-With`. Un 401 avisa que venció la sesión y el panel vuelve al login |
+| `useCarga`   | `src/gestion/useCarga.js`     | Cargar datos (sin caché) y `recargar()` después de guardar                                                            |
+| `useSesion`  | `src/gestion/sesion.js`       | Usuario, `ingresar` y `salir`                                                                                         |
+| Componentes  | `src/gestion/componentes.jsx` | `Encabezado`, `Aviso`, `Campo` (etiqueta + ayuda accesibles) y `BotonCargando`                                        |
+| Estilos      | `src/gestion/gestion.css`     | Solo viajan con el panel. Reusa clases de `tienda.css`                                                                |
+
+**Indicador de carga:** `src/compartido/componentes/Cargando.jsx` (un círculo dorado que gira y un texto) se usa en toda la tienda y el panel, para que ninguna pantalla quede en blanco mientras espera datos. En las grillas de la tienda se usan esqueletos (`EsqueletoGrilla`).
+
+**La sesión no se lee en el navegador:** la cookie es `HttpOnly`. Al abrir `/gestion`, el panel pregunta a `GET /api/admin-sesion`.
+
+**Subida de fotos:** la pantalla de un producto muestra sus fotos y un aviso. La subida llega con Cloudinary (etapa 6).
 
 ## Diseño
 

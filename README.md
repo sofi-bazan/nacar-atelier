@@ -4,7 +4,7 @@ Tienda web de **Nacar Atelier**, una marca de accesorios de Mendoza, Argentina (
 
 Es un **catálogo de consulta**: las clientas ven los productos, arman una lista y consultan por WhatsApp, donde se cierra la venta. No hay pago dentro de la página. La dueña maneja productos, fotos, stock y descuentos desde un panel privado.
 
-> Estado: **etapa 5, tienda.** La tienda (inicio, catálogo, ficha, lista de consulta y páginas informativas) ya funciona con los datos de prueba. El panel todavía es una página provisoria.
+> Estado: **tienda y panel completos** (etapas 1 a 5 y 7). Falta conectar los servicios: fotos con Cloudinary (etapa 6), mails con Resend, Atlas y el deploy en Netlify (etapa 8).
 
 ## Stack
 
@@ -25,7 +25,16 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 - Node.js 22 o más nuevo (`node -v`).
 - npm (viene con Node).
 
-No hace falta instalar nada en forma global: Netlify CLI está como dependencia de desarrollo.
+No hace falta instalar nada en forma global: Netlify CLI y Playwright están como dependencias de desarrollo.
+
+Playwright (tests de punta a punta, etapa 8) usa un Chromium propio. Se instala dentro del proyecto, en `node_modules`, con:
+
+```bash
+# Git Bash
+PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium
+# PowerShell
+$env:PLAYWRIGHT_BROWSERS_PATH=0; npx playwright install chromium
+```
 
 ## Cómo correrlo en local
 
@@ -62,7 +71,9 @@ npm run dev
 
 Los cambios en el código (front y funciones) se ven al instante, sin reiniciar.
 
-Para ver la tienda con los productos de prueba y su foto de muestra, con `db:local` corriendo: `npm run db:datos-prueba`. Los cambios en el `.env`, no: hay que cortar `npm run dev` y volver a correrlo.
+Para ver la tienda con los productos de prueba y sus fotos de muestra, con `db:local` corriendo: `npm run db:datos-prueba`.
+
+El panel está en **http://localhost:8888/gestion** (primero creá tu cuenta, ver abajo). Los cambios en el `.env`, no: hay que cortar `npm run dev` y volver a correrlo.
 
 ### Crear la cuenta de administradora
 
