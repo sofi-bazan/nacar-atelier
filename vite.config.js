@@ -67,8 +67,30 @@ function encabezadoCSP() {
   }
 }
 
+/**
+ * Plugin que completa %URL_SITIO% en index.html con la URL de la tienda
+ * (para la vista previa al compartir, que exige URLs absolutas).
+ *   - En Netlify: URL_SITIO (variable del proyecto) o, si falta, URL (la que
+ *     Netlify define sola con la dirección principal del sitio).
+ *   - En tu compu: http://localhost:8888.
+ */
+function urlSitioEnHtml() {
+  const url = (process.env.URL_SITIO || process.env.URL || 'http://localhost:8888').replace(
+    /\/+$/,
+    '',
+  )
+  return {
+    name: 'nacar-url-sitio',
+    transformIndexHtml: {
+      // 'pre': antes que Vite procese el HTML.
+      order: 'pre',
+      handler: (html) => html.replaceAll('%URL_SITIO%', url),
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), encabezadoCSP()],
+  plugins: [react(), encabezadoCSP(), urlSitioEnHtml()],
 
   server: {
     port: 5173,
