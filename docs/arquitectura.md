@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Se actualiza en cada etapa. Última: **etapa 4 (gestión)**.
+> Se actualiza en cada etapa. Última: **etapa 5 (tienda)**.
 
 ## Vista general
 
@@ -115,11 +115,44 @@ Cada función valida su cuerpo con `leerYValidar(req, esquema)` y su `?id=` con 
 
 ## Rutas del front
 
-| Ruta         | Página               | Estado               |
-| ------------ | -------------------- | -------------------- |
-| `/`          | Inicio               | Provisoria (etapa 1) |
-| `/gestion/*` | Panel                | Provisoria (etapa 1) |
-| `*`          | Página no encontrada | Lista                |
+| Ruta              | Página                                                                        | Datos que pide                                                      |
+| ----------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `/`               | Inicio: portada, destacados, colecciones, novedades                           | `/api/productos?destacados=1`, `/api/productos`, `/api/colecciones` |
+| `/catalogo`       | Catálogo con filtros en la URL (`?categoria=&material=&coleccion=&q=&orden=`) | `/api/productos` (opciones) y `/api/productos?<filtros>`            |
+| `/producto/:slug` | Ficha                                                                         | `/api/producto?slug=`                                               |
+| `/lista`          | Lista de consulta                                                             | `/api/productos` (sin caché, para actualizar precios)               |
+| `/cuida-tu-joya`  | Cuidados y fichas de materiales                                               | `/api/materiales`                                                   |
+| `/como-comprar`   | Pasos, pagos, envíos, cambios y contacto                                      | —                                                                   |
+| `/nosotras`       | La marca                                                                      | —                                                                   |
+| `*`               | Página no encontrada                                                          | —                                                                   |
+| `/gestion/*`      | Panel (provisorio hasta la etapa 7)                                           | —                                                                   |
+
+Todas las de la tienda están dentro de `LayoutTienda` (encabezado, pie y botón flotante de consultas). El panel no lo usa. Además, todas piden `/api/configuracion` una sola vez, desde `ProveedorTienda`.
+
+## Cómo está armado el front de la tienda
+
+```text
+App.jsx (rutas)
+└─ LayoutTienda
+   └─ ProveedorTienda ─── ContextoConfiguracion: { whatsapp, instagram, textos }
+      │                └─ ContextoLista: { items, agregar, cambiarCantidad, quitar, vaciar, actualizar }
+      ├─ Encabezado (marca, navegación, "Mi lista (n)")
+      ├─ <Outlet />  ← la página de la ruta
+      ├─ Pie (contacto, pagos)
+      └─ BotonConsulta (flotante: "Escribinos" o "Mi lista")
+```
+
+| Pieza                          | Archivo                            | Para qué                                                       |
+| ------------------------------ | ---------------------------------- | -------------------------------------------------------------- |
+| `pedirJson`, `pedirConCache`   | `src/compartido/api.js`            | Pedidos a la API, con errores en español y caché de 1 minuto   |
+| `useDatos(ruta)`               | `src/compartido/useDatos.js`       | Cargar datos en un componente: `{ datos, error, cargando }`    |
+| `useConfiguracion`, `useLista` | `src/tienda/contexto/useTienda.js` | Leer los contextos                                             |
+| Lista guardada                 | `src/tienda/lista.js`              | `localStorage`, con validación de lo leído                     |
+| Mensajes de WhatsApp           | `src/tienda/whatsapp.js`           | Mensaje de una pieza o de la lista, y el link `wa.me`          |
+| Textos                         | `src/tienda/textos.js`             | Fijos y por defecto (los editables vienen de la configuración) |
+| Estilos                        | `src/tienda/tienda.css`            | Toda la tienda, mobile first                                   |
+
+**La lista de consulta** se guarda en el navegador (`localStorage`, clave `nacar-lista-v1`) y no toca la base. Al abrir `/lista`, se vuelven a pedir los productos para actualizar precios y detectar los agotados o los que ya no están, que no entran en el mensaje.
 
 ## Diseño
 
@@ -128,7 +161,9 @@ Cada función valida su cuerpo con `leerYValidar(req, esquema)` y su `?id=` con 
   - El dorado (`#A9875C`) y el taupe (`#8C7259`) no tienen contraste suficiente para texto chico sobre el fondo crema. El dorado se usa solo en líneas e iconos, y el taupe en el logo y en textos grandes.
   - Para los textos secundarios se agregó `--color-texto-suave` (`#6E5642`, contraste 5,9:1).
 - **Fuentes:** Cormorant Garamond (títulos), Montserrat (textos) y Great Vibes (acentos manuscritos). Se sirven desde el propio sitio con los paquetes `@fontsource`, solo con el alfabeto latino.
-- **Mobile first:** los estilos se escriben para 375 px y se agregan `@media (min-width: …)` para pantallas grandes.
+- **Mobile first:** los estilos se escriben para 375 px y se agregan `@media (min-width: …)` para pantallas grandes (40rem: 3 columnas; 56rem: 4 columnas, portada y ficha en dos columnas).
+- **Sin menú hamburguesa:** en el celular, la navegación es una fila deslizable siempre visible.
+- **Botones de al menos 44 px de alto**, y el botón flotante de consultas siempre a mano.
 
 ## Desarrollo local
 

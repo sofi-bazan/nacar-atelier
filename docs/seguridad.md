@@ -1,6 +1,6 @@
 # Seguridad
 
-> Se actualiza en cada etapa. Última: **etapa 4 (gestión)**.
+> Se actualiza en cada etapa. Última: **etapa 5 (tienda)**.
 
 Toda la seguridad real se resuelve en el servidor (las funciones de Netlify), porque lo que corre en el navegador se puede ver y modificar. En el código, cada medida lleva un comentario `// SEGURIDAD:` (o `# SEGURIDAD:` en los `.toml`) que explica qué ataque evita. Para encontrarlas todas:
 
@@ -80,16 +80,27 @@ git grep -n "SEGURIDAD:"
 | Fotos huérfanas en Cloudinary                                                                                              | Se borran **antes** que el producto; si falla, el producto no se borra. Hasta la etapa 6, cualquier intento de borrar fotos falla a propósito                                | `admin-productos.js`, `_lib/fotos.js`           |
 | Datos rotos al eliminar                                                                                                    | Un material en uso no se puede eliminar (409). Al eliminar una colección, sus productos quedan sin colección                                                                 | `admin-materiales.js`, `admin-colecciones.js`   |
 
+### Etapa 5 (tienda)
+
+| Riesgo                                                | Medida                                                                                                                                                                                        | Dónde                                     |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| XSS en los textos de productos y de la tienda         | Todo se muestra como texto con JSX (React lo escapa). Los textos largos se separan en párrafos sin interpretar HTML. Un test comprueba que un nombre con `<script>` no crea ningún `<script>` | `Parrafos.jsx`, `tienda-paginas.test.jsx` |
+| Datos manipulados en `localStorage`                   | Cada item de la lista se valida al leerlo: id, slug, cantidad (1–10), precio, largo del nombre y foto (solo `/…` o `https://…`, nunca `javascript:` ni `data:`). Los inválidos se descartan   | `src/tienda/lista.js`                     |
+| Precios viejos o alterados en la lista                | El total y el mensaje se arman con los precios **actualizados** de la API al abrir la lista. Igual, el precio final lo confirma la dueña por WhatsApp                                         | `Lista.jsx`                               |
+| Links de WhatsApp alterados por un nombre de producto | El número se acepta solo si son dígitos y el mensaje pasa por `encodeURIComponent` (un `&` en un nombre no agrega parámetros)                                                                 | `src/tienda/whatsapp.js`                  |
+| Tabnabbing                                            | Todos los links externos (WhatsApp, Instagram) llevan `rel="noreferrer"`. Lo exige ESLint                                                                                                     | Toda la tienda                            |
+| Datos de más                                          | La tienda solo usa los endpoints públicos, que nunca devuelven stock ni borradores                                                                                                            | —                                         |
+
 ### Checklist de la especificación
 
-| Prueba                                                               | Estado                                                                                                                                                                                    | Test automático                                   |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Login con `{"usuario": {"$ne": null}}` da 400                        | ✅                                                                                                                                                                                        | `admin-login.test.js`                             |
-| Cada endpoint `admin-*` sin cookie da 401                            | ✅ en los que exigen sesión: `admin-sesion`, `admin-password` y los 6 de gestión, en todos sus métodos. `admin-login`, `admin-logout` y `admin-recuperar` no la exigen, por su naturaleza | `admin-sesion.test.js`, `admin-seguridad.test.js` |
-| Seis intentos fallidos: el sexto da 429                              | ✅                                                                                                                                                                                        | `admin-login.test.js`                             |
-| Sin claves en el repo (`git grep -i secret`)                         | Pendiente (etapa 8)                                                                                                                                                                       | —                                                 |
-| Encabezados en securityheaders.com                                   | Pendiente (después del deploy)                                                                                                                                                            | —                                                 |
-| `<script>alert(1)</script>` como nombre de producto se ve como texto | ✅ La API lo guarda tal cual, como texto. Falta comprobar que la tienda lo muestre como texto (etapa 5)                                                                                   | `admin-productos.test.js`                         |
+| Prueba                                                               | Estado                                                                                                                                                                                    | Test automático                                      |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Login con `{"usuario": {"$ne": null}}` da 400                        | ✅                                                                                                                                                                                        | `admin-login.test.js`                                |
+| Cada endpoint `admin-*` sin cookie da 401                            | ✅ en los que exigen sesión: `admin-sesion`, `admin-password` y los 6 de gestión, en todos sus métodos. `admin-login`, `admin-logout` y `admin-recuperar` no la exigen, por su naturaleza | `admin-sesion.test.js`, `admin-seguridad.test.js`    |
+| Seis intentos fallidos: el sexto da 429                              | ✅                                                                                                                                                                                        | `admin-login.test.js`                                |
+| Sin claves en el repo (`git grep -i secret`)                         | Pendiente (etapa 8)                                                                                                                                                                       | —                                                    |
+| Encabezados en securityheaders.com                                   | Pendiente (después del deploy)                                                                                                                                                            | —                                                    |
+| `<script>alert(1)</script>` como nombre de producto se ve como texto | ✅ La API lo guarda tal cual y la tienda lo muestra como texto, sin crear ningún `<script>`                                                                                               | `admin-productos.test.js`, `tienda-paginas.test.jsx` |
 
 ### Por qué la CSP no está en `netlify.toml`
 
@@ -116,4 +127,4 @@ npm 11 bloquea por defecto los scripts de instalación de paquetes. Quedaron blo
 
 ## Pendiente (próximas etapas)
 
-Subida firmada y borrado real en Cloudinary (etapa 6), escape de textos en la tienda (etapa 5) y revisión final del checklist (etapa 8).
+Subida firmada y borrado real en Cloudinary (etapa 6), panel (etapa 7) y revisión final del checklist (etapa 8).

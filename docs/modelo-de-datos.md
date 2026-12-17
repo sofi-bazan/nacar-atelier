@@ -76,12 +76,12 @@ Los campos son los de la especificación. Restricciones que pone el validador:
 
 Un solo documento con `_id: "tienda"`:
 
-| Campo                   | Detalle                                                                 |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `whatsapp`              | Solo dígitos, 10 a 15, formato internacional (`5492612508683`); o vacío |
-| `instagram`             | Usuario sin `@`                                                         |
-| `textos`                | Objeto libre. Su contenido se define en las etapas de tienda y panel    |
-| `umbralUltimasUnidades` | 0 a 10. Con 0 no existe "Últimas unidades"                              |
+| Campo                   | Detalle                                                                                                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `whatsapp`              | Solo dígitos, 10 a 15, formato internacional (`5492612508683`); o vacío                                                                                                      |
+| `instagram`             | Usuario sin `@`                                                                                                                                                              |
+| `textos`                | `{ nombre: texto }`. La tienda usa `presentacion` (inicio), `nosotras`, `envios` y `cambios`; si alguno falta o está vacío, muestra uno por defecto (`src/tienda/textos.js`) |
+| `umbralUltimasUnidades` | 0 a 10. Con 0 no existe "Últimas unidades"                                                                                                                                   |
 
 Si el documento todavía no existe, la API usa valores por defecto (umbral 2).
 
