@@ -19,7 +19,13 @@ import {
   sesionDePrueba,
 } from './ayudantes/base-de-prueba.js'
 
-vi.mock('../../netlify/functions/_lib/fotos.js', () => ({ borrarFotosDeCloudinary: vi.fn() }))
+// Se reemplaza SOLO borrarFotosDeCloudinary; el resto del módulo (por ejemplo
+// FOTO_DEMO, que usan los datos de prueba) queda el real. importOriginal()
+// trae el módulo verdadero.
+vi.mock('../../netlify/functions/_lib/fotos.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  borrarFotosDeCloudinary: vi.fn(),
+}))
 
 let db
 let cookie
@@ -265,7 +271,7 @@ describe('PUT (destacados)', () => {
 })
 
 describe('DELETE (eliminar)', () => {
-  it('elimina un producto sin fotos', async () => {
+  it('elimina un producto de prueba (con la foto de muestra)', async () => {
     const doc = await buscar('Aros de nácar')
     const { estado } = await llamar('DELETE', `/api/admin-productos?id=${doc._id}`)
     expect(estado).toBe(200)
