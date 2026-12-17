@@ -83,6 +83,13 @@ Ya está creada y probada. Para producción no hay que cambiar nada: las mismas 
 
    `URL_SITIO` es importante: el panel rechaza los pedidos que vienen de otro origen (protección CSRF), y el mail de recuperación y la vista previa al compartir arman sus links con ella.
 
+   **Sumá también `SECRETS_SCAN_OMIT_KEYS` = `MONGODB_DB,URL_SITIO,MAIL_REMITENTE`.** Netlify revisa que el valor de ninguna variable aparezca en el código o en el build. Estas tres no son secretas y aparecen a propósito:
+   - `nacar-atelier` es el nombre del proyecto y de la carpeta de fotos;
+   - la URL va en la vista previa al compartir;
+   - el remitente se ve en cada mail.
+
+   Sin esta variable, el build falla con _Secret env var "MONGODB_DB"'s value detected_. Las claves de verdad (`MONGODB_URI`, `JWT_SECRET`, Cloudinary, Resend) siguen controladas. No uses `SECRETS_SCAN_ENABLED=false`, que apaga el control para todas.
+
 4. **Ahorrar créditos** (especificación). En _Project configuration → Build & deploy → Branches and deploy contexts_:
    - **Production branch:** `main`.
    - **Branch deploys:** _None_. Un push a `develop` no publica nada.
