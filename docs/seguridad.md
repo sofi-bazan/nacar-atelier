@@ -1,6 +1,6 @@
 # Seguridad
 
-> Se actualiza en cada etapa. Última: **etapa 2 (API pública y base de datos)**.
+> Se actualiza en cada etapa. Última: **etapa 3 (autenticación)**.
 
 Toda la seguridad real se resuelve en el servidor (las funciones de Netlify), porque lo que corre en el navegador se puede ver y modificar. En el código, cada medida lleva un comentario `// SEGURIDAD:` (o `# SEGURIDAD:` en los `.toml`) que explica qué ataque evita. Para encontrarlas todas:
 
@@ -45,6 +45,38 @@ git grep -n "SEGURIDAD:"
 | Pisar datos reales con los de prueba    | `db:datos-prueba` exige `--confirmar` si la base no es local                                                                                                                                | `scripts/cargar-datos-prueba.js`                |
 | Conexiones colgadas                     | La conexión a Mongo falla a los 5 segundos si la base no responde, y cada contenedor usa como máximo 5 conexiones                                                                           | `_lib/db.js`                                    |
 
+### Etapa 3 (autenticación)
+
+| Riesgo                                                     | Medida                                                                                                                                                                                                              | Dónde                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Contraseñas robadas de la base                             | **bcrypt** con costo 12 y sal aleatoria; nunca texto plano. El validador de `admins` rechaza cualquier `hashPassword` que no tenga el formato de bcrypt                                                             | `_lib/auth.js`, `scripts/lib/esquemas.js`                 |
+| Contraseñas débiles                                        | Mínimo 10 caracteres. Máximo 72 bytes, porque bcrypt ignora el resto sin avisar                                                                                                                                     | `_lib/validacion.js`                                      |
+| Fuerza bruta en el login                                   | Máximo 5 fallos cada 15 minutos por IP y usuario (429 con `Retry-After`). Bloquea incluso la contraseña correcta                                                                                                    | `admin-login.js`, `_lib/limite-intentos.js`               |
+| Falsear la IP para saltear el límite                       | Se usa la IP que da Netlify (`context.ip`), nunca `X-Forwarded-For`                                                                                                                                                 | `_lib/limite-intentos.js`                                 |
+| Averiguar qué usuarios existen                             | Mismo mensaje para usuario o contraseña incorrectos. **Hash señuelo**: si el usuario no existe, bcrypt corre igual, así el tiempo de respuesta no lo delata                                                         | `admin-login.js`, `_lib/auth.js`                          |
+| Robo de la sesión (XSS)                                    | JWT en una cookie `HttpOnly` (JavaScript no la lee), `Secure` (solo HTTPS), `SameSite=Strict`. Dura 8 horas                                                                                                         | `_lib/auth.js`                                            |
+| Token falsificado                                          | Firma HS256 con `JWT_SECRET` (mínimo 32 caracteres). Se acepta **solo** HS256, así que un token con `alg: none` o con otro algoritmo se rechaza. También se verifican emisor (`issuer`) y destinatario (`audience`) | `_lib/auth.js`                                            |
+| Sesión que sigue valiendo después de cambiar la contraseña | `versionSesion` en el token y en la base: cambiar o recuperar la contraseña cierra **todas** las sesiones abiertas                                                                                                  | `_lib/auth.js`, `admin-password.js`, `admin-recuperar.js` |
+| CSRF                                                       | `SameSite=Strict` + `X-Requested-With` obligatorio + `Origin` igual a `URL_SITIO` + cuerpos solo en JSON (un formulario de otro sitio no puede mandar JSON). Si falla, **403**                                      | `_lib/auth.js`, `_lib/validacion.js`                      |
+| Endpoints de administración sin protección                 | Cada endpoint que la necesita llama primero a `requerirSesion()`, que verifica todo en el servidor                                                                                                                  | `admin-sesion.js`, `admin-password.js`                    |
+| Cambio de contraseña con una sesión ajena abierta          | Pide la contraseña actual, y los errores cuentan para el límite de intentos                                                                                                                                         | `admin-password.js`                                       |
+| Link de recuperación robado o adivinado                    | Token de 32 bytes aleatorios, de un solo uso, que vence en 30 minutos. En la base se guarda su SHA-256. Va después de `#` en el link, así no queda en logs ni en el `Referer`                                       | `admin-recuperar.js`                                      |
+| Averiguar usuarios con la recuperación                     | Respuesta idéntica exista o no el usuario. El mail se manda en segundo plano (`context.waitUntil`), para que el tiempo de respuesta no lo delate. Un error al enviarlo no cambia la respuesta                       | `admin-recuperar.js`                                      |
+| Llenar de mails la casilla de la marca                     | Máximo 3 pedidos de recuperación cada 15 minutos por IP                                                                                                                                                             | `admin-recuperar.js`                                      |
+| Registro de cuentas por cualquiera                         | No hay registro público. La cuenta se crea con `npm run crear-admin` desde la consola, con acceso al `.env`                                                                                                         | `scripts/crear-admin.js`                                  |
+| Cuerpos enormes (denegación de servicio)                   | Máximo 10 KB por pedido                                                                                                                                                                                             | `_lib/validacion.js`                                      |
+
+### Checklist de la especificación
+
+| Prueba                                                               | Estado                                                                                                                                             | Test automático        |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Login con `{"usuario": {"$ne": null}}` da 400                        | ✅                                                                                                                                                 | `admin-login.test.js`  |
+| Cada endpoint `admin-*` sin cookie da 401                            | ✅ en los que exigen sesión (`admin-sesion` y `admin-password`). `admin-login`, `admin-logout` y `admin-recuperar` no la exigen, por su naturaleza | `admin-sesion.test.js` |
+| Seis intentos fallidos: el sexto da 429                              | ✅                                                                                                                                                 | `admin-login.test.js`  |
+| Sin claves en el repo (`git grep -i secret`)                         | Pendiente (etapa 8)                                                                                                                                | —                      |
+| Encabezados en securityheaders.com                                   | Pendiente (después del deploy)                                                                                                                     | —                      |
+| `<script>alert(1)</script>` como nombre de producto se ve como texto | Pendiente (etapas 4 y 5)                                                                                                                           | —                      |
+
 ### Por qué la CSP no está en `netlify.toml`
 
 `netlify dev` aplica en local los mismos encabezados que en producción. Pero Vite, en desarrollo, inyecta un script en línea para la recarga en caliente, y `script-src 'self'` lo bloquearía.
@@ -70,4 +102,4 @@ npm 11 bloquea por defecto los scripts de instalación de paquetes. Quedaron blo
 
 ## Pendiente (próximas etapas)
 
-Contraseñas con bcrypt, cookie de sesión `HttpOnly` + `Secure` + `SameSite=Strict`, límite de intentos de login, verificación de la sesión y del origen en cada endpoint `admin-*`, subida firmada a Cloudinary y errores genéricos. Ver la sección "Seguridad" de la especificación.
+Validación de los datos del panel (etapa 4), subida firmada a Cloudinary (etapa 6) y revisión final del checklist (etapa 8).

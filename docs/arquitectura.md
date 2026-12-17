@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Se actualiza en cada etapa. Última: **etapa 2 (API pública y base de datos)**.
+> Se actualiza en cada etapa. Última: **etapa 3 (autenticación)**.
 
 ## Vista general
 
@@ -65,6 +65,28 @@ Por ejemplo, `GET /api/productos?categoria=aros`:
 | Producción (Netlify)     | MongoDB Atlas                                                       |
 
 Los tres usan los mismos validadores e índices, porque todos pasan por `scripts/lib/preparar-base.js`.
+
+## Cómo funciona la sesión de la administradora
+
+```text
+LOGIN
+Panel ── POST /api/admin-login { usuario, password } ──► admin-login.js
+                                                         ├─ ¿5 fallos recientes? → 429
+                                                         ├─ bcrypt.compare (o hash señuelo)
+                                                         ├─ mal → anota el intento → 401
+                                                         └─ bien → firma JWT { sub: id, v: versionSesion }
+Panel ◄── 200 + Set-Cookie: nacar_sesion=<JWT>; HttpOnly; Secure; SameSite=Strict
+
+CADA PEDIDO AL PANEL
+Panel ── GET /api/admin-... (la cookie viaja sola) + X-Requested-With ──► requerirSesion()
+                                                         ├─ firma y vencimiento del JWT  → si no, 401
+                                                         ├─ admin existe y v == versionSesion → si no, 401
+                                                         └─ X-Requested-With y Origin   → si no, 403
+```
+
+- **La sesión no se guarda en la base:** todo lo necesario viaja firmado en el JWT. La base solo se consulta para comprobar `versionSesion`, que es lo que permite cerrar todas las sesiones al cambiar la contraseña.
+- **El panel no puede leer la cookie** (es `HttpOnly`). Para saber si hay sesión, pregunta a `GET /api/admin-sesion`.
+- **Recuperación:** `admin-recuperar` genera un token aleatorio, guarda su hash y manda por mail (Resend) el link `/gestion/recuperar#token=…`. Con ese token, el mismo endpoint guarda la contraseña nueva.
 
 ## Rutas del front
 

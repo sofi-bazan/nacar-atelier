@@ -1,6 +1,6 @@
 # Modelo de datos
 
-> Se actualiza en cada etapa. Última: **etapa 2**. Ya están implementadas `productos`, `materiales`, `colecciones` y `configuracion`; `admins` e `intentosLogin` llegan en la etapa 3.
+> Se actualiza en cada etapa. Última: **etapa 3**. Están implementadas las seis colecciones de la especificación.
 
 El diseño de referencia está en la sección "Modelo de datos en MongoDB" de [especificacion.md](especificacion.md). Este documento describe lo que efectivamente quedó implementado, y las diferencias con la especificación.
 
@@ -85,21 +85,50 @@ Un solo documento con `_id: "tienda"`:
 
 Si el documento todavía no existe, la API usa valores por defecto (umbral 2).
 
+### `admins`
+
+Una sola cuenta: la especificación no prevé varias administradoras. Se crea con `npm run crear-admin`.
+
+| Campo                       | Detalle                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `usuario`                   | 3 a 30 caracteres: minúsculas, números, `.`, `-` y `_`. Único                                                         |
+| `hashPassword`              | Hash de bcrypt (costo 12). El validador exige el formato de bcrypt, así la base rechaza una contraseña en texto plano |
+| `versionSesion`             | Entero que sube al cambiar o recuperar la contraseña: invalida las sesiones abiertas                                  |
+| `recuperacion`              | `null` o `{ tokenHash, vence }`: el pedido de recuperación pendiente. Se guarda el SHA-256 del token, nunca el token  |
+| `creadoEn`, `actualizadoEn` | Fechas                                                                                                                |
+
+### `intentosLogin`
+
+Un documento por intento fallido de login (o de contraseña actual) y por pedido de mail de recuperación.
+
+| Campo      | Detalle                                                    |
+| ---------- | ---------------------------------------------------------- |
+| `tipo`     | `login` o `recuperacion`                                   |
+| `ip`       | IP de quien hizo el pedido (la que da Netlify)             |
+| `usuario`  | Solo en los de `login`                                     |
+| `creadoEn` | Fecha. Un índice TTL borra cada documento a los 15 minutos |
+
 ## Índices
 
-| Colección     | Nombre             | Clave                                      | Para qué                           |
-| ------------- | ------------------ | ------------------------------------------ | ---------------------------------- |
-| `productos`   | `slug_unico`       | `slug` (único)                             | La ficha por URL; evita duplicados |
-| `productos`   | `estado_categoria` | `estado`, `categoria`                      | El catálogo filtrado               |
-| `productos`   | `destacados`       | `destacado`, `ordenDestacado`              | La sección de destacados           |
-| `productos`   | `busqueda`         | texto en `nombre` (peso 3) y `descripcion` | La búsqueda                        |
-| `materiales`  | `nombre_unico`     | `nombre` (único, collation `es`)           | Evita materiales repetidos         |
-| `colecciones` | `slug_unico`       | `slug` (único)                             | El filtro por colección            |
+| Colección       | Nombre               | Clave                                      | Para qué                                |
+| --------------- | -------------------- | ------------------------------------------ | --------------------------------------- |
+| `productos`     | `slug_unico`         | `slug` (único)                             | La ficha por URL; evita duplicados      |
+| `productos`     | `estado_categoria`   | `estado`, `categoria`                      | El catálogo filtrado                    |
+| `productos`     | `destacados`         | `destacado`, `ordenDestacado`              | La sección de destacados                |
+| `productos`     | `busqueda`           | texto en `nombre` (peso 3) y `descripcion` | La búsqueda                             |
+| `materiales`    | `nombre_unico`       | `nombre` (único, collation `es`)           | Evita materiales repetidos              |
+| `colecciones`   | `slug_unico`         | `slug` (único)                             | El filtro por colección                 |
+| `admins`        | `usuario_unico`      | `usuario` (único)                          | El login                                |
+| `admins`        | `token_recuperacion` | `recuperacion.tokenHash` (sparse)          | Encontrar el pedido de recuperación     |
+| `intentosLogin` | `vencimiento`        | `creadoEn` (TTL, 15 minutos)               | Que los intentos viejos se borren solos |
+| `intentosLogin` | `conteo`             | `tipo`, `ip`, `usuario`                    | Contar los intentos rápido              |
 
 ## Diferencias con la especificación
 
 - **El índice de búsqueda usa idioma `none`, no `spanish`.** El algoritmo de raíces del español de MongoDB trata "collar" como un verbo: "collares" no encontraba "Collar de ágata", y "aro" no encontraba "aros". Sin ese algoritmo, la búsqueda igual ignora mayúsculas y tildes, y los singulares y plurales se agregan en `netlify/functions/_lib/busqueda.js`.
-- **Se agregaron dos índices** que la especificación no listaba: `nombre_unico` en materiales y `slug_unico` en colecciones.
+- **Se agregaron índices** que la especificación no listaba: `nombre_unico` en materiales, `slug_unico` en colecciones, `token_recuperacion` en admins y `conteo` en intentosLogin.
+- **`admins` tiene `versionSesion` y `recuperacion`**, que la especificación no detallaba. Sirven para cerrar sesiones al cambiar la contraseña y para el link de recuperación.
+- **`intentosLogin` también guarda los pedidos de mail de recuperación** (`tipo: 'recuperacion'`), para limitarlos.
 - **La ficha se pide por `?slug=`:** `GET /api/producto?slug=...` en vez de `/api/producto/<slug>`, para no necesitar reglas de redirección extra.
 
 ## Datos de prueba

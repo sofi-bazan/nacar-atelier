@@ -4,7 +4,7 @@ Tienda web de **Nacar Atelier**, una marca de accesorios de Mendoza, Argentina (
 
 Es un **catálogo de consulta**: las clientas ven los productos, arman una lista y consultan por WhatsApp, donde se cierra la venta. No hay pago dentro de la página. La dueña maneja productos, fotos, stock y descuentos desde un panel privado.
 
-> Estado: **etapa 2, API pública y base de datos.** La tienda y el panel todavía son páginas provisorias.
+> Estado: **etapa 3, autenticación.** La API de login ya funciona; la tienda y el panel todavía son páginas provisorias.
 
 ## Stack
 
@@ -41,7 +41,11 @@ En el `.env`, para trabajar con la base local, completá:
 ```bash
 MONGODB_URI=mongodb://127.0.0.1:27018/
 MONGODB_DB=nacar-atelier
+URL_SITIO=http://localhost:8888
+JWT_SECRET=   # 64 caracteres al azar, ver .env.example
 ```
+
+Sin `URL_SITIO`, el panel rechaza todos los pedidos (403) y la recuperación de contraseña no puede armar el link.
 
 Después, cada vez que trabajes, abrí **dos terminales**:
 
@@ -56,7 +60,17 @@ npm run dev
 - **`npm run db:local`** levanta un MongoDB en tu compu, sin instalarlo ni tener cuenta de Atlas. La primera vez descarga MongoDB (unos 100 MB) y carga los datos de prueba. Los datos quedan en `.datos-locales/`; para empezar de cero, cerrala y borrá esa carpeta. Para detenerla, usá **Ctrl+C** (no cierres la terminal con la cruz, porque MongoDB puede quedar corriendo).
 - **`npm run dev`**: abrí **http://localhost:8888**. Esa es la URL que hay que usar, porque junta el front con la API. Por ejemplo, http://localhost:8888/api/productos. El panel está en http://localhost:8888/gestion.
 
-Los cambios en el código (front y funciones) se ven al instante, sin reiniciar.
+Los cambios en el código (front y funciones) se ven al instante, sin reiniciar. Los cambios en el `.env`, no: hay que cortar `npm run dev` y volver a correrlo.
+
+### Crear la cuenta de administradora
+
+Una vez por base de datos (la local y la de Atlas son cuentas distintas):
+
+```bash
+npm run crear-admin
+```
+
+Pide usuario y contraseña (mínimo 10 caracteres; no se ve mientras la escribís). Si ya existe una cuenta, se niega. Para reemplazarla, por ejemplo si se perdió el acceso y tampoco funciona el mail: `npm run crear-admin -- --reemplazar`.
 
 **Si `db:local` dice que el puerto 27018 está ocupado,** quedó corriendo una base de una sesión anterior. En PowerShell:
 
@@ -69,6 +83,7 @@ Get-Process mongod-x64* | Stop-Process
 1. Poné en el `.env` la URI de Atlas y el nombre de la base.
 2. Prepará las colecciones, validadores e índices: `npm run db:indices`.
 3. Si es una base de prueba, cargale los datos de prueba: `npm run db:datos-prueba -- --confirmar`. Sin `--confirmar` se niega a correr, para no pisar productos reales.
+4. Creá la cuenta: `npm run crear-admin`.
 
 ## Scripts
 
@@ -84,6 +99,7 @@ Get-Process mongod-x64* | Stop-Process
 | `npm run db:local`        | Base MongoDB local para desarrollo (puerto 27018)                        |
 | `npm run db:indices`      | Crea o actualiza colecciones, validadores e índices                      |
 | `npm run db:datos-prueba` | Carga los datos de prueba (pide `-- --confirmar` si la base no es local) |
+| `npm run crear-admin`     | Crea la cuenta de administradora (pide los datos por consola)            |
 | `npm test`                | Corre los tests unitarios y de integración una vez                       |
 | `npm run test:watch`      | Corre los tests y los repite al guardar                                  |
 

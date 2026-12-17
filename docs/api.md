@@ -1,6 +1,6 @@
 # API
 
-> Se actualiza en cada etapa. Última: **etapa 2 (endpoints públicos)**. Los de administración llegan en las etapas 3 y 4.
+> Se actualiza en cada etapa. Última: **etapa 3 (autenticación)**. La gestión de productos y demás llega en la etapa 4.
 
 ## Convenciones
 
@@ -21,6 +21,7 @@
 | 201    | Se creó algo (por ejemplo, un producto)   |
 | 400    | Los datos enviados no son válidos         |
 | 401    | Falta la sesión o venció                  |
+| 403    | El pedido no viene del panel (CSRF)       |
 | 404    | No existe (producto, colección, etc.)     |
 | 405    | Método HTTP no permitido en ese endpoint  |
 | 409    | Conflicto (por ejemplo, un slug repetido) |
@@ -111,6 +112,78 @@ La ficha de un producto publicado.
 - `whatsapp` está en formato internacional, solo dígitos (`5492612508683`), listo para armar `https://wa.me/<número>`;
 - el umbral de "Últimas unidades" **no** se devuelve, porque solo lo usa el servidor.
 
+## Endpoints de autenticación
+
+### Cómo los llama el panel
+
+Todos los endpoints `admin-*` esperan el pedido así:
+
+```js
+fetch('/api/admin-login', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json', // obligatorio en los POST
+    'X-Requested-With': 'fetch', // obligatorio en los que exigen sesión
+  },
+  body: JSON.stringify({ usuario, password }),
+  // La cookie de sesión viaja sola (mismo sitio), no hay que tocarla.
+})
+```
+
+- **Cuerpo:** JSON de hasta 10 KB. Si no es JSON, o trae claves de más, responde **400**.
+- **Sesión:** una cookie `nacar_sesion` (`HttpOnly`, `Secure`, `SameSite=Strict`) que dura 8 horas. JavaScript no la puede leer: para saber si hay sesión, el panel llama a `/api/admin-sesion`.
+- **Endpoints que exigen sesión:** primero verifican la cookie (si falla, **401**) y después que el pedido venga del panel (si falla, **403**). Para venir del panel, tiene que traer `X-Requested-With`, y el `Origin`, si lo trae, tiene que ser `URL_SITIO`. Un 401 además borra la cookie.
+
+### `POST /api/admin-login`
+
+**Cuerpo:** `{ usuario, password }`. El usuario no distingue mayúsculas ni espacios alrededor.
+
+| Respuesta | Cuándo                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| 200       | `{ usuario }` + `Set-Cookie` con la sesión                                                                          |
+| 400       | Pedido inválido (incluye `{"usuario": {"$ne": null}}`)                                                              |
+| 401       | `"Usuario o contraseña incorrectos."`, el mismo mensaje exista o no el usuario                                      |
+| 429       | 5 fallos en 15 minutos desde la misma IP y usuario. Trae `Retry-After: 900`. Bloquea incluso la contraseña correcta |
+
+Un login correcto borra los fallos anteriores.
+
+### `POST /api/admin-logout`
+
+Sin cuerpo. Responde **200** `{ ok: true }` con la cookie vencida. No exige sesión. Cierra la sesión solo en ese navegador: para cerrar todas, hay que cambiar la contraseña.
+
+### `GET /api/admin-sesion`
+
+Exige sesión. Responde **200** `{ usuario }`, **401** o **403**.
+
+### `POST /api/admin-password`
+
+Exige sesión. **Cuerpo:** `{ actual, nueva }`.
+
+| Respuesta | Cuándo                                                                             |
+| --------- | ---------------------------------------------------------------------------------- |
+| 200       | `{ ok: true }` + una cookie de sesión nueva. **Cierra las demás sesiones**         |
+| 400       | La actual es incorrecta, o la nueva no cumple las reglas o es igual a la actual    |
+| 401 / 403 | Sin sesión / no viene del panel                                                    |
+| 429       | 5 contraseñas actuales incorrectas en 15 minutos (comparte el límite con el login) |
+
+**Reglas de la contraseña nueva:** de 10 a 72 caracteres; la ñ y las letras con tilde cuentan doble, porque bcrypt mide en bytes. No puede ser solo espacios.
+
+### `POST /api/admin-recuperar`
+
+No exige sesión. Tiene dos acciones.
+
+**1. Pedir el mail:** `{ "accion": "solicitar", "usuario": "..." }`
+
+- Responde **siempre 200** con el mismo mensaje, exista o no el usuario.
+- Si existe, manda a `MAIL_RECUPERACION` un link `URL_SITIO/gestion/recuperar#token=…` que vence en **30 minutos** y sirve **una sola vez**. Un pedido nuevo invalida el anterior.
+- El mail se envía en segundo plano. Si falla, el error queda en el log y la respuesta no cambia.
+- **429** con más de 3 pedidos en 15 minutos desde la misma IP.
+
+**2. Elegir la contraseña nueva:** `{ "accion": "restablecer", "token": "...", "nueva": "..." }`
+
+- **200** si el token es válido. Guarda la contraseña, **cierra todas las sesiones** y desbloquea la cuenta si estaba bloqueada por intentos. No inicia sesión: después hay que loguearse.
+- **400** si el link no es válido, ya se usó o venció, o si la contraseña nueva no cumple las reglas.
+
 ## Probar a mano
 
 Con `npm run db:local` y `npm run dev` corriendo:
@@ -121,3 +194,12 @@ curl "http://localhost:8888/api/producto?slug=collar-de-agata-natural"
 ```
 
 También se puede abrir cada URL directo en el navegador.
+
+Para los de autenticación, en Git Bash (`-c` guarda la cookie en un archivo y `-b` la manda, como haría el navegador):
+
+```bash
+H=(-H "Content-Type: application/json" -H "X-Requested-With: fetch" -H "Origin: http://localhost:8888")
+curl -c cookie.txt "${H[@]}" -d '{"usuario":"TU_USUARIO","password":"TU_CONTRASEÑA"}' http://localhost:8888/api/admin-login
+curl -b cookie.txt "${H[@]}" http://localhost:8888/api/admin-sesion
+rm cookie.txt
+```
