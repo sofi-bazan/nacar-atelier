@@ -16,6 +16,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { formatearPrecio } from '../../compartido/formato.js'
 import { pedirAdmin } from '../api.js'
+import { comprimirFoto, subirFoto, MAXIMO_FOTOS } from '../subirFotos.js'
+import { urlFoto } from '../../compartido/cloudinary.js'
+import { IconoBajar, IconoCerrar, IconoSubir } from '../../compartido/componentes/Iconos.jsx'
 import { useCarga } from '../useCarga.js'
 import { Aviso, BotonCargando, Campo, Encabezado } from '../componentes.jsx'
 import { CATEGORIAS } from '../../tienda/textos.js'
@@ -48,27 +51,215 @@ function cuerpoParaApi(valores) {
   }
 }
 
-/** Fotos del producto. La subida se habilita en la etapa 6 (Cloudinary). */
-function Fotos({ fotos }) {
+/**
+ * Fotos del producto: sumar (hasta 5), ordenar, elegir la principal y quitar.
+ * Cada cambio se guarda enseguida (PATCH con la lista completa de public_id).
+ *
+ * Sumar: cada foto se comprime en el navegador, se sube directo a Cloudinary
+ * con la firma de la API, y después se guarda la lista nueva en el producto.
+ * Quitar: la API borra la foto de Cloudinary (no se puede deshacer, por eso
+ * pide confirmación).
+ */
+function Fotos({ producto, onCambio }) {
+  const fotos = producto.fotos
+  const [subiendo, setSubiendo] = useState(null) // { numero, total, progreso }
+  const [aQuitar, setAQuitar] = useState(null) // publicId a confirmar
+  const [ocupado, setOcupado] = useState(false)
+  const [mensaje, setMensaje] = useState({ tipo: '', texto: '' })
+  const lugares = MAXIMO_FOTOS - fotos.length
+
+  /** Guarda la lista de fotos (public_id en orden) y actualiza el producto en pantalla. */
+  async function guardar(ids) {
+    const actualizado = await pedirAdmin(`/api/admin-productos?id=${producto.id}`, {
+      metodo: 'PATCH',
+      cuerpo: { fotos: ids },
+    })
+    onCambio(actualizado)
+  }
+
+  async function sumar(evento) {
+    const elegidas = [...evento.target.files]
+    evento.target.value = '' // así se puede volver a elegir el mismo archivo
+    if (elegidas.length === 0) return
+    const aSubir = elegidas.slice(0, lugares)
+    setMensaje({
+      tipo: '',
+      texto:
+        elegidas.length > lugares
+          ? `Entran ${lugares} foto${lugares === 1 ? '' : 's'} más: se suben las primeras.`
+          : '',
+    })
+    setOcupado(true)
+    const nuevas = []
+    const errores = []
+    for (const [indice, archivo] of aSubir.entries()) {
+      try {
+        setSubiendo({ numero: indice + 1, total: aSubir.length, progreso: 0 })
+        const comprimida = await comprimirFoto(archivo)
+        nuevas.push(
+          await subirFoto(comprimida, (progreso) =>
+            setSubiendo({ numero: indice + 1, total: aSubir.length, progreso }),
+          ),
+        )
+      } catch (err) {
+        errores.push(err.message)
+      }
+    }
+    setSubiendo(null)
+    try {
+      if (nuevas.length) await guardar([...fotos.map((f) => f.publicId), ...nuevas])
+      setMensaje(
+        errores.length
+          ? { tipo: 'error', texto: errores.join(' ') }
+          : {
+              tipo: 'ok',
+              texto: nuevas.length === 1 ? 'Foto sumada.' : `${nuevas.length} fotos sumadas.`,
+            },
+      )
+    } catch (err) {
+      setMensaje({ tipo: 'error', texto: err.message })
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  /** Cambia el orden (o la principal) y guarda. */
+  async function reordenar(desde, hacia) {
+    const ids = fotos.map((f) => f.publicId)
+    const [movida] = ids.splice(desde, 1)
+    ids.splice(hacia, 0, movida)
+    setOcupado(true)
+    try {
+      await guardar(ids)
+      setMensaje({ tipo: '', texto: '' })
+    } catch (err) {
+      setMensaje({ tipo: 'error', texto: err.message })
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function quitar(publicId) {
+    setOcupado(true)
+    try {
+      await guardar(fotos.map((f) => f.publicId).filter((id) => id !== publicId))
+      setMensaje({ tipo: 'ok', texto: 'Foto quitada.' })
+    } catch (err) {
+      // Por ejemplo: un producto publicado no puede quedarse sin fotos.
+      setMensaje({ tipo: 'error', texto: err.message })
+    } finally {
+      setAQuitar(null)
+      setOcupado(false)
+    }
+  }
+
   return (
-    <fieldset className="grupo">
+    <fieldset className="grupo" aria-busy={ocupado}>
       <legend className="grupo__titulo">Fotos</legend>
+      <p className="grupo__texto">
+        Hasta {MAXIMO_FOTOS}. La primera es la principal: es la que se ve en el catálogo.
+      </p>
+
       {fotos.length > 0 ? (
         <ul className="fotos-panel">
           {fotos.map((foto, indice) => (
-            <li key={foto.publicId}>
-              <img src={foto.url} alt={`Foto ${indice + 1}`} />
-              {indice === 0 && <span className="etiqueta">Principal</span>}
+            <li key={foto.publicId} className="fotos-panel__item">
+              <img src={urlFoto(foto.url, 240)} alt={`Foto ${indice + 1} de ${fotos.length}`} />
+              {indice === 0 ? (
+                <span className="etiqueta fotos-panel__principal">Principal</span>
+              ) : (
+                <button
+                  type="button"
+                  className="link-boton"
+                  disabled={ocupado}
+                  onClick={() => reordenar(indice, 0)}
+                >
+                  Hacer principal
+                </button>
+              )}
+              <span className="fotos-panel__botones">
+                <button
+                  type="button"
+                  className="boton-icono"
+                  disabled={ocupado || indice === 0}
+                  onClick={() => reordenar(indice, indice - 1)}
+                  aria-label={`Mover la foto ${indice + 1} antes`}
+                >
+                  <IconoSubir />
+                </button>
+                <button
+                  type="button"
+                  className="boton-icono"
+                  disabled={ocupado || indice === fotos.length - 1}
+                  onClick={() => reordenar(indice, indice + 1)}
+                  aria-label={`Mover la foto ${indice + 1} después`}
+                >
+                  <IconoBajar />
+                </button>
+                <button
+                  type="button"
+                  className="boton-icono"
+                  disabled={ocupado}
+                  onClick={() => setAQuitar(foto.publicId)}
+                  aria-label={`Quitar la foto ${indice + 1}`}
+                >
+                  <IconoCerrar />
+                </button>
+              </span>
+              {aQuitar === foto.publicId && (
+                <span className="fotos-panel__confirmar">
+                  ¿Quitarla? Se borra y no se puede deshacer.
+                  <button
+                    type="button"
+                    className="boton boton--peligro"
+                    onClick={() => quitar(foto.publicId)}
+                  >
+                    Quitar
+                  </button>
+                  <button type="button" className="link-boton" onClick={() => setAQuitar(null)}>
+                    Cancelar
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="grupo__texto">Todavía no tiene fotos.</p>
+        <p className="grupo__texto">
+          Todavía no tiene fotos. Para publicarlo hace falta al menos una.
+        </p>
       )}
-      <Aviso>
-        La subida de fotos (hasta 5, con orden) se habilita cuando conectemos Cloudinary. Para
-        publicar hace falta al menos una.
-      </Aviso>
+
+      {subiendo && (
+        <div className="subida" role="status">
+          <span>
+            Subiendo foto {subiendo.numero} de {subiendo.total}…
+          </span>
+          <progress value={subiendo.progreso} max="1" aria-label="Progreso de la subida" />
+        </div>
+      )}
+
+      {lugares > 0 ? (
+        // El <input> va dentro del <label>: tocar el botón abre la galería o
+        // la cámara del celular. El input queda oculto a la vista pero sigue
+        // siendo accesible con el teclado (clase solo-lector).
+        <label
+          className={`boton boton--secundario boton-archivo${ocupado ? ' boton-archivo--ocupado' : ''}`}
+        >
+          Sumar fotos
+          <input
+            type="file"
+            className="solo-lector"
+            accept="image/*,.heic,.heif"
+            multiple
+            disabled={ocupado}
+            onChange={sumar}
+          />
+        </label>
+      ) : (
+        <p className="grupo__texto">Ya tiene {MAXIMO_FOTOS} fotos: quitá una para sumar otra.</p>
+      )}
+      <Aviso tipo={mensaje.tipo || 'info'}>{mensaje.texto}</Aviso>
     </fieldset>
   )
 }
@@ -399,7 +590,7 @@ export default function FormProducto() {
           </label>
         </fieldset>
 
-        {!esNuevo && <Fotos fotos={producto.fotos} />}
+        {!esNuevo && <Fotos producto={producto} onCambio={setProducto} />}
 
         <div className="formulario__acciones">
           <BotonCargando cargando={guardando}>

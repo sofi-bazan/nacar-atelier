@@ -527,15 +527,57 @@
 
 .fotos-panel {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--espacio-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.fotos-panel li {
+.fotos-panel__item {
   display: grid;
+  gap: var(--espacio-2);
+  align-content: start;
+  justify-items: start;
+}
+.fotos-panel__principal {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+}
+.fotos-panel__botones {
+  display: flex;
   gap: var(--espacio-1);
+}
+.fotos-panel__confirmar {
+  display: grid;
+  gap: var(--espacio-2);
+  font-size: var(--texto-s);
+}
+
+/* Subida en curso: texto y barra de progreso. */
+.subida {
+  display: grid;
+  gap: var(--espacio-2);
+  font-size: var(--texto-s);
+}
+.subida progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--color-acento);
+}
+
+/* El botón "Sumar fotos" es un <label> con el <input type="file"> oculto adentro. */
+.boton-archivo {
+  justify-self: start;
+  cursor: pointer;
+}
+.boton-archivo:focus-within {
+  outline: 1px solid var(--color-texto);
+  outline-offset: 3px;
+}
+.boton-archivo--ocupado {
+  opacity: 0.55;
+  cursor: progress;
 }
 .fotos-panel img {
   aspect-ratio: 1;
@@ -674,6 +716,6 @@
     grid-template-areas: 'elegir foto datos stock';
   }
   .fotos-panel {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   }
 }

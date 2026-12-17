@@ -36,7 +36,7 @@ function Galeria({ producto }) {
   const fotos = producto.fotos
   return (
     <div className="galeria">
-      <Foto foto={fotos[actual]} alt={producto.nombre} prioridad />
+      <Foto foto={fotos[actual]} alt={producto.nombre} prioridad tamano="grande" />
       {fotos.length > 1 && (
         <ul className="galeria__miniaturas" aria-label="Fotos">
           {fotos.map((foto, indice) => (
@@ -48,7 +48,7 @@ function Galeria({ producto }) {
                 aria-current={indice === actual}
                 onClick={() => setActual(indice)}
               >
-                <Foto foto={foto} alt="" />
+                <Foto foto={foto} alt="" tamano="miniatura" />
               </button>
             </li>
           ))}

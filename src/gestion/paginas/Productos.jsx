@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom'
 import { formatearPrecio } from '../../compartido/formato.js'
 import { IconoMas, IconoMenos } from '../../compartido/componentes/Iconos.jsx'
 import { pedirAdmin } from '../api.js'
+import { urlFoto } from '../../compartido/cloudinary.js'
 import { useCarga } from '../useCarga.js'
 import { Aviso, Encabezado } from '../componentes.jsx'
 import Cargando from '../../compartido/componentes/Cargando.jsx'
@@ -281,7 +282,7 @@ export default function Productos() {
                 />
                 <div className="fila__foto">
                   {p.fotos[0] ? (
-                    <img src={p.fotos[0].url} alt="" loading="lazy" />
+                    <img src={urlFoto(p.fotos[0].url, 120)} alt="" loading="lazy" />
                   ) : (
                     <span aria-hidden="true" />
                   )}

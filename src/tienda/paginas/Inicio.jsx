@@ -63,6 +63,7 @@ export default function Inicio() {
             foto={portada?.fotos[0]}
             alt={portada?.nombre ?? 'Pieza de Nacar Atelier'}
             prioridad
+            tamano="grande"
           />
         </div>
         <div className="portada__texto">

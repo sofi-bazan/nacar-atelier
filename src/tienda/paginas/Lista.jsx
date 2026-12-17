@@ -94,6 +94,7 @@ export default function Lista() {
                 <Foto
                   foto={item.foto ? { url: item.foto, ancho: 120, alto: 120 } : undefined}
                   alt=""
+                  tamano="miniatura"
                 />
               </Link>
               <div className="lista__datos">
