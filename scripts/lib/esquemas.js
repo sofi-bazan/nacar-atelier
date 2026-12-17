@@ -149,3 +149,47 @@ export const esquemaConfiguracion = {
     actualizadoEn: { bsonType: 'date' },
   },
 }
+
+export const esquemaAdmins = {
+  bsonType: 'object',
+  additionalProperties: false,
+  required: ['_id', 'usuario', 'hashPassword', 'versionSesion', 'creadoEn', 'actualizadoEn'],
+  properties: {
+    _id: { bsonType: 'objectId' },
+    // Minúsculas, números, punto, guion y guion bajo (se guarda en minúsculas).
+    usuario: { bsonType: 'string', pattern: '^[a-z0-9._-]{3,30}$' },
+    // SEGURIDAD: solo se guarda el hash de bcrypt, nunca la contraseña. El
+    // patrón exige el formato de bcrypt ($2a$ o $2b$, costo, 53 caracteres),
+    // así la base rechaza una contraseña guardada en texto plano por error.
+    hashPassword: { bsonType: 'string', pattern: '^\\$2[ab]\\$\\d{2}\\$.{53}$' },
+    // Se incrementa al cambiar o recuperar la contraseña: invalida las
+    // sesiones abiertas (ver netlify/functions/_lib/auth.js).
+    versionSesion: { bsonType: 'int', minimum: 0 },
+    // Pedido de recuperación pendiente, o null. Se guarda el HASH del token.
+    recuperacion: {
+      bsonType: ['object', 'null'],
+      additionalProperties: false,
+      required: ['tokenHash', 'vence'],
+      properties: {
+        tokenHash: { bsonType: 'string', pattern: '^[a-f0-9]{64}$' },
+        vence: { bsonType: 'date' },
+      },
+    },
+    creadoEn: { bsonType: 'date' },
+    actualizadoEn: { bsonType: 'date' },
+  },
+}
+
+export const esquemaIntentosLogin = {
+  bsonType: 'object',
+  additionalProperties: false,
+  required: ['_id', 'tipo', 'ip', 'creadoEn'],
+  properties: {
+    _id: { bsonType: 'objectId' },
+    // 'login': contraseña incorrecta. 'recuperacion': pedido de mail.
+    tipo: { enum: ['login', 'recuperacion'] },
+    ip: { bsonType: 'string', maxLength: 64 },
+    usuario: { bsonType: 'string', maxLength: 100 },
+    creadoEn: { bsonType: 'date' },
+  },
+}

@@ -15,6 +15,8 @@ import {
   esquemaMateriales,
   esquemaColecciones,
   esquemaConfiguracion,
+  esquemaAdmins,
+  esquemaIntentosLogin,
 } from './esquemas.js'
 
 /** Colecciones con su validador y sus índices. */
@@ -66,7 +68,33 @@ const COLECCIONES = [
     esquema: esquemaConfiguracion,
     indices: [],
   },
-  // admins e intentosLogin se agregan en la etapa 3 (autenticación).
+  {
+    nombre: 'admins',
+    esquema: esquemaAdmins,
+    indices: [
+      // El login busca por usuario; además, no puede haber dos iguales.
+      { clave: { usuario: 1 }, opciones: { name: 'usuario_unico', unique: true } },
+      // Encontrar el pedido de recuperación por el hash del token del link.
+      {
+        clave: { 'recuperacion.tokenHash': 1 },
+        opciones: { name: 'token_recuperacion', sparse: true },
+      },
+    ],
+  },
+  {
+    nombre: 'intentosLogin',
+    esquema: esquemaIntentosLogin,
+    indices: [
+      // Índice TTL ("time to live"): MongoDB borra solo cada documento 15
+      // minutos después de su creadoEn. Así la colección no crece nunca y
+      // los intentos viejos dejan de contar sin que nadie los limpie.
+      // (Mongo revisa los vencidos una vez por minuto, por eso el conteo
+      // además filtra por fecha: ver _lib/limite-intentos.js.)
+      { clave: { creadoEn: 1 }, opciones: { name: 'vencimiento', expireAfterSeconds: 15 * 60 } },
+      // Contar rápido los intentos de una IP (y usuario) por tipo.
+      { clave: { tipo: 1, ip: 1, usuario: 1 }, opciones: { name: 'conteo' } },
+    ],
+  },
 ]
 
 /** Códigos de error de MongoDB cuando ya existe un índice con otras opciones. */
