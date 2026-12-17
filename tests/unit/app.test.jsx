@@ -43,10 +43,10 @@ describe('Rutas de la app', () => {
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeInTheDocument()
   })
 
-  it('/gestion carga el panel de forma diferida y sin el layout de la tienda', async () => {
+  it('/gestion carga el panel de forma diferida y, sin sesión, muestra el login', async () => {
     mostrarEn('/gestion')
-    // findBy espera a que termine la carga diferida (React.lazy).
-    expect(await screen.findByRole('heading', { name: 'Gestión' })).toBeInTheDocument()
+    // findBy espera a que termine la carga diferida (React.lazy) y la consulta de la sesión.
+    expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Nacar Atelier, inicio' })).toBeNull()
   })
 

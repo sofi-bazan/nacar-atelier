@@ -8,6 +8,7 @@ import {
   FOTO_DEMO,
   esFotoDemo,
   borrarFotosDeCloudinary,
+  fotosDemoPara,
 } from '../../netlify/functions/_lib/fotos.js'
 
 describe('foto de muestra', () => {
@@ -19,6 +20,21 @@ describe('foto de muestra', () => {
 
   it('no se puede modificar por accidente (está congelada)', () => {
     expect(Object.isFrozen(FOTO_DEMO)).toBe(true)
+  })
+})
+
+describe('fotosDemoPara', () => {
+  it('los collares tienen dos fotos, en orden; el resto, una', () => {
+    const collares = fotosDemoPara('collares')
+    expect(collares.map((f) => f.orden)).toEqual([0, 1])
+    expect(fotosDemoPara('pulseras')).toHaveLength(1)
+    expect(fotosDemoPara('aros')[0].url).toBe('/img/muestra-nacar.jpeg')
+  })
+
+  it('todas se reconocen como de muestra (no se borran de Cloudinary)', () => {
+    for (const categoria of ['collares', 'pulseras', 'aros', 'anillos']) {
+      for (const foto of fotosDemoPara(categoria)) expect(esFotoDemo(foto.publicId)).toBe(true)
+    }
   })
 })
 

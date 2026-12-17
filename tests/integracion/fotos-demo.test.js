@@ -30,13 +30,16 @@ beforeAll(async () => {
 afterAll(detenerBase)
 
 describe('foto de muestra', () => {
-  it('la tienda muestra la foto de muestra en cada producto', async () => {
+  it('cada producto tiene fotos de muestra de public/img/ según su categoría', async () => {
     const { cuerpo } = await pedir(productosPublicos, '/api/productos')
     for (const producto of cuerpo) {
-      expect(producto.fotos, producto.nombre).toEqual([
-        { url: '/img/muestra-nacar.jpeg', ancho: 447, alto: 447 },
-      ])
+      expect(producto.fotos.length, producto.nombre).toBeGreaterThan(0)
+      for (const foto of producto.fotos) expect(foto.url).toMatch(/^\/img\/[\w-]+\.jpeg$/)
     }
+    const collar = cuerpo.find((p) => p.categoria === 'collares')
+    expect(collar.fotos.map((f) => f.url)).toEqual(['/img/muestra-1.jpeg', '/img/feria-2.jpeg'])
+    const pulsera = cuerpo.find((p) => p.categoria === 'pulseras')
+    expect(pulsera.fotos[0].url).toBe('/img/muestra-2.jpeg')
   })
 
   it('un producto de prueba se puede pasar a borrador y volver a publicar', async () => {

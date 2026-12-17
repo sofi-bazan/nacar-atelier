@@ -33,7 +33,10 @@ export const ORIGEN = 'http://localhost:8888'
 
 /** Levanta MongoDB en memoria y devuelve el `db` ya preparado. */
 export async function iniciarBase() {
-  servidor = await MongoMemoryServer.create()
+  // launchTimeout: cuánto esperar a que MongoDB arranque. El valor por defecto
+  // (10 s) a veces no alcanza cuando la compu está cargada y corren muchos
+  // archivos de test en paralelo (cada uno levanta su propio MongoDB).
+  servidor = await MongoMemoryServer.create({ instance: { launchTimeout: 60_000 } })
   process.env.MONGODB_URI = servidor.getUri()
   process.env.MONGODB_DB = 'nacar-test'
   process.env.JWT_SECRET = 'clave-de-prueba-solo-para-tests-'.repeat(2)
