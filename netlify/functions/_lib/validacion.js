@@ -20,6 +20,7 @@
  * esquema de Zod que pide un string rechaza un objeto.
  */
 import { z } from 'zod'
+import { datosInvalidos } from './respuestas.js'
 
 // Mensajes de error de Zod en español ("Opción inválida…" en vez de
 // "Invalid option…"). Es una configuración global: vale para todos los esquemas.
@@ -215,3 +216,164 @@ export const esquemaRecuperar = z.discriminatedUnion('accion', [
     nueva: passwordNueva,
   }),
 ])
+
+// --- Datos del panel (etapa 4) -----------------------------------------------
+
+/**
+ * Lee el cuerpo JSON y lo valida con un esquema, en un solo paso.
+ * Devuelve { datos } o { respuesta } con el 400 para devolver tal cual:
+ *
+ *   const cuerpo = await leerYValidar(req, esquemaProductoNuevo)
+ *   if (cuerpo.respuesta) return cuerpo.respuesta
+ */
+export async function leerYValidar(req, esquema) {
+  const cuerpo = await leerCuerpoJson(req)
+  if (!cuerpo.ok) return { respuesta: datosInvalidos(cuerpo.mensaje) }
+  const validacion = validar(esquema, cuerpo.datos)
+  if (!validacion.ok) return { respuesta: datosInvalidos(validacion.mensaje) }
+  return { datos: validacion.datos }
+}
+
+/** Un id de MongoDB en texto. */
+const id = z.string().refine(esObjectIdValido, 'id inválido')
+
+/** Lista de ids sin repetidos. */
+const listaDeIds = (maximo) =>
+  z
+    .array(id)
+    .max(maximo)
+    .refine((ids) => new Set(ids).size === ids.length, 'hay ids repetidos')
+
+/** Exige que el objeto traiga al menos un campo (para las ediciones). */
+const conAlgunCambio = (esquema) =>
+  esquema.refine((datos) => Object.keys(datos).length > 0, 'no hay nada para cambiar')
+
+/**
+ * Campos de un producto que se pueden cargar desde el panel.
+ * Los textos se guardan como texto plano: React los escapa al mostrarlos,
+ * así que "<script>" se ve como texto y no se ejecuta (ver seguridad.md).
+ */
+const camposProducto = {
+  nombre: z.string().trim().min(3, 'tiene que tener al menos 3 letras').max(80),
+  frase: z.string().trim().max(120),
+  descripcion: z.string().trim().max(600),
+  categoria: z.enum(CATEGORIAS),
+  materialId: id,
+  coleccionId: id.nullable(),
+  // SEGURIDAD: z.number().int() rechaza textos ("1000"), decimales y
+  // valores absurdos; además Mongo los guarda como enteros (tipo 'int').
+  precio: z.number().int('tiene que ser un número entero').min(1).max(10_000_000),
+  stock: z.number().int().min(0).max(10_000),
+  modoDisponibilidad: z.enum(['automatico', 'consultar']),
+  estado: z.enum(['publicado', 'borrador']),
+  waterproof: z.boolean(),
+  destacado: z.boolean(),
+}
+
+/** Producto nuevo (POST /api/admin-productos): nombre, categoría, material y precio obligatorios. */
+export const esquemaProductoNuevo = z.strictObject({
+  nombre: camposProducto.nombre,
+  categoria: camposProducto.categoria,
+  materialId: camposProducto.materialId,
+  precio: camposProducto.precio,
+  frase: camposProducto.frase.optional(),
+  descripcion: camposProducto.descripcion.optional(),
+  coleccionId: camposProducto.coleccionId.optional(),
+  stock: camposProducto.stock.optional(),
+  modoDisponibilidad: camposProducto.modoDisponibilidad.optional(),
+  estado: camposProducto.estado.optional(),
+  waterproof: camposProducto.waterproof.optional(),
+  destacado: camposProducto.destacado.optional(),
+})
+
+/** Cambios a un producto (PATCH /api/admin-productos?id=...): cualquier campo, al menos uno. */
+export const esquemaCambiosProducto = conAlgunCambio(z.strictObject(camposProducto).partial())
+
+/** Orden de los destacados (PUT /api/admin-productos): la lista completa, en orden. */
+export const esquemaDestacados = z.strictObject({ destacados: listaDeIds(50) })
+
+/** Ajuste de stock (POST /api/admin-stock): +1, -1 o la cantidad que llegó. */
+export const esquemaStock = z.strictObject({
+  id,
+  cambio: z
+    .number()
+    .int()
+    .min(-1000)
+    .max(1000)
+    .refine((n) => n !== 0, 'el cambio no puede ser 0'),
+})
+
+/**
+ * Descuento para uno o varios productos (POST /api/admin-descuentos).
+ * descuento: null lo quita. `hasta` es una fecha "AAAA-MM-DD" (el descuento
+ * vale hasta el final de ese día) o null para que no venza.
+ */
+export const esquemaDescuentos = z.strictObject({
+  ids: listaDeIds(200).refine((ids) => ids.length > 0, 'elegí al menos un producto'),
+  descuento: z
+    .strictObject({
+      porcentaje: z.number().int().min(1).max(90),
+      hasta: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, 'la fecha tiene que tener el formato AAAA-MM-DD')
+        .nullable(),
+    })
+    .nullable(),
+})
+
+/** Campos de una colección. */
+const camposColeccion = {
+  nombre: z.string().trim().min(2).max(60),
+  descripcion: z.string().trim().max(300),
+}
+export const esquemaColeccionNueva = z.strictObject({
+  nombre: camposColeccion.nombre,
+  descripcion: camposColeccion.descripcion.optional(),
+})
+export const esquemaCambiosColeccion = conAlgunCambio(z.strictObject(camposColeccion).partial())
+
+/** Orden de las colecciones (PUT /api/admin-colecciones): todas, en orden. */
+export const esquemaOrdenColecciones = z.strictObject({ orden: listaDeIds(100) })
+
+/** Campos de un material, con su ficha de cuidados. */
+const camposMaterial = {
+  nombre: z.string().trim().min(2).max(60),
+  durabilidad: z.string().trim().max(300),
+  color: z.string().trim().max(300),
+  resistenciaAgua: z.string().trim().max(300),
+  idealPara: z.string().trim().max(300),
+  cuidados: z.string().trim().max(600),
+  waterproofPorDefecto: z.boolean(),
+}
+export const esquemaMaterialNuevo = z.strictObject({
+  nombre: camposMaterial.nombre,
+  durabilidad: camposMaterial.durabilidad.optional(),
+  color: camposMaterial.color.optional(),
+  resistenciaAgua: camposMaterial.resistenciaAgua.optional(),
+  idealPara: camposMaterial.idealPara.optional(),
+  cuidados: camposMaterial.cuidados.optional(),
+  waterproofPorDefecto: camposMaterial.waterproofPorDefecto.optional(),
+})
+export const esquemaCambiosMaterial = conAlgunCambio(z.strictObject(camposMaterial).partial())
+
+/**
+ * Datos de la tienda (PATCH /api/admin-configuracion).
+ * - whatsapp: se acepta como lo escriba la dueña ("261 250-8683",
+ *   "+54 9 261..."); el endpoint lo normaliza.
+ * - instagram: el usuario, con o sin @.
+ * - textos: pares nombre → texto (los nombres se definen en la etapa 5).
+ */
+export const esquemaConfiguracion = conAlgunCambio(
+  z.strictObject({
+    whatsapp: z.string().trim().max(30).optional(),
+    instagram: z.string().trim().max(100).optional(),
+    umbralUltimasUnidades: z.number().int().min(0).max(10).optional(),
+    textos: z
+      .record(
+        z.string().regex(/^[a-zA-Z]{1,40}$/, 'nombre de texto inválido'),
+        z.string().max(3000),
+      )
+      .refine((t) => Object.keys(t).length <= 30, 'demasiados textos')
+      .optional(),
+  }),
+)
