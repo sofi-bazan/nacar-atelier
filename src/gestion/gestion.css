@@ -1,0 +1,679 @@
+/*
+ * gestion/gestion.css
+ *
+ * Estilos del panel (lo importa Gestion.jsx, así viaja solo con el panel).
+ * Reusa las variables de la marca y algunas clases de tienda.css (.boton,
+ * .cantidad, .link-boton). Más funcional que la tienda: formularios claros,
+ * botones grandes para el celular (la dueña carga productos desde ahí).
+ *
+ * Índice: 1. Estructura · 2. Formularios · 3. Acceso · 4. Lista de productos ·
+ * 5. Producto · 6. Listas ordenables · 7. Pantallas grandes
+ */
+
+/* ============================================================
+   1. ESTRUCTURA
+   ============================================================ */
+
+.panel__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  min-height: 56px;
+  padding: 0 var(--espacio-4);
+  background: var(--color-texto);
+  color: var(--color-fondo);
+}
+.panel__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-l);
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-titulos);
+}
+.panel__usuario {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-4);
+  font-size: var(--texto-s);
+}
+.panel__usuario a,
+.panel__usuario .link-boton {
+  color: var(--color-fondo);
+}
+
+.panel__menu {
+  border-bottom: var(--borde-fino);
+  background: var(--color-fondo-2);
+}
+.panel__menu ul {
+  display: flex;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: 0 var(--espacio-3);
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.panel__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  padding: 0 var(--espacio-3);
+  white-space: nowrap;
+  font-size: var(--texto-s);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.panel__link.active {
+  border-bottom-color: var(--color-texto);
+  font-weight: 400;
+}
+
+.panel__contenido {
+  max-width: 56rem;
+  padding: var(--espacio-4) var(--espacio-4) var(--espacio-6);
+}
+.panel__contenido:focus {
+  outline: none;
+}
+
+.panel-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-4);
+}
+.panel-encabezado__titulo {
+  font-size: var(--texto-xl);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+.panel-texto {
+  margin-bottom: var(--espacio-4);
+  color: var(--color-texto-suave);
+}
+.panel-cuenta {
+  margin: var(--espacio-3) 0;
+  color: var(--color-texto-suave);
+}
+.volver {
+  margin-bottom: var(--espacio-2);
+  font-size: var(--texto-s);
+}
+.volver a {
+  display: inline-flex;
+  min-height: var(--alto-tactil);
+  align-items: center;
+}
+
+/* Mensajes para la dueña. */
+.aviso {
+  margin: var(--espacio-3) 0;
+  padding: var(--espacio-3);
+  border-left: 3px solid var(--color-acento);
+  background: var(--color-foto);
+  font-size: var(--texto-s);
+}
+.aviso--ok {
+  border-left-color: var(--color-taupe);
+}
+.aviso--error {
+  border-left-color: var(--color-texto);
+  background: var(--color-fondo-2);
+  color: var(--color-texto);
+}
+
+/* Insignias de estado (texto chico en un recuadro fino). */
+.insignia {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border: var(--borde-fino);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-etiquetas);
+  white-space: nowrap;
+}
+.insignia--publicado {
+  border-color: var(--color-taupe);
+}
+.insignia--borrador {
+  border-style: dashed;
+  color: var(--color-texto-suave);
+}
+.insignia--agotado,
+.insignia--oferta {
+  border-color: var(--color-texto);
+  background: var(--color-texto);
+  color: var(--color-fondo);
+}
+.insignia--stock-bajo {
+  border-color: var(--color-texto);
+}
+
+/* Botones propios del panel. */
+.boton--peligro {
+  border-color: var(--color-texto);
+  background: transparent;
+  color: var(--color-texto);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.link-boton--peligro {
+  color: var(--color-texto);
+  font-weight: 400;
+}
+.boton-icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--alto-tactil);
+  height: var(--alto-tactil);
+  padding: 0;
+  border: var(--borde-fino);
+  background: var(--color-foto);
+  color: var(--color-texto);
+  font-size: var(--texto-l);
+  cursor: pointer;
+}
+.boton-icono:disabled {
+  color: var(--color-agotado);
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   2. FORMULARIOS
+   ============================================================ */
+
+.formulario {
+  display: grid;
+  gap: var(--espacio-3);
+  max-width: 32rem;
+}
+.formulario--ancho {
+  max-width: none;
+}
+.formulario__texto {
+  color: var(--color-texto-suave);
+}
+.formulario__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-2);
+}
+.formulario__nota {
+  font-size: var(--texto-s);
+  color: var(--color-texto-suave);
+}
+
+.grupo {
+  display: grid;
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: var(--espacio-4);
+  border: var(--borde-fino);
+  background: var(--color-foto);
+}
+.grupo__titulo {
+  padding: 0 var(--espacio-1);
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-l);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+.grupo__texto {
+  color: var(--color-texto-suave);
+}
+
+.campo {
+  display: grid;
+  gap: var(--espacio-1);
+  /* Alineados arriba: un campo sin texto de ayuda no se estira para igualar al de al lado. */
+  align-content: start;
+}
+.campo__etiqueta {
+  font-size: var(--texto-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-etiquetas);
+  color: var(--color-texto-suave);
+}
+.campo__ayuda {
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+}
+.campos-fila {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+/* Campos de texto: 16 px para que el iPhone no haga zoom al tocarlos. */
+.panel input:not([type='checkbox']):not([type='radio']),
+.panel select,
+.panel textarea,
+.acceso input {
+  width: 100%;
+  min-height: var(--alto-tactil);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--color-linea);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: 300 1rem/1.4 var(--fuente-texto);
+}
+.panel textarea {
+  resize: vertical;
+}
+.panel input:focus-visible,
+.panel select:focus-visible,
+.panel textarea:focus-visible,
+.acceso input:focus-visible {
+  outline: 1px solid var(--color-texto);
+  outline-offset: 0;
+}
+
+/* Casillas y opciones: toda la fila se puede tocar. */
+.opciones {
+  display: grid;
+  gap: var(--espacio-2);
+}
+.opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-3);
+  min-height: var(--alto-tactil);
+  padding: var(--espacio-2) 0;
+  cursor: pointer;
+}
+.opcion input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.2rem;
+  accent-color: var(--color-texto);
+}
+.opcion strong {
+  font-weight: 400;
+}
+
+/* ============================================================
+   3. ACCESO (login, olvidé, recuperar)
+   ============================================================ */
+
+.acceso {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--espacio-4);
+}
+.acceso__caja {
+  display: grid;
+  gap: var(--espacio-3);
+  width: 100%;
+  max-width: 24rem;
+  padding: var(--espacio-5) var(--espacio-4);
+  border: var(--borde-fino);
+  background: var(--color-foto);
+  text-align: center;
+}
+.acceso__concha {
+  justify-self: center;
+  color: var(--color-acento);
+}
+.acceso__marca {
+  color: var(--color-texto-suave);
+}
+.acceso__titulo {
+  font-size: var(--texto-xl);
+}
+.acceso .formulario {
+  text-align: left;
+}
+.acceso .boton {
+  width: 100%;
+}
+.acceso__pie {
+  font-size: var(--texto-s);
+}
+.acceso__pie a {
+  display: inline-flex;
+  min-height: var(--alto-tactil);
+  align-items: center;
+}
+
+/* ============================================================
+   4. LISTA DE PRODUCTOS
+   ============================================================ */
+
+/* Aviso de stock: una franja que se puede tocar para filtrar. */
+.alerta-stock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  width: 100%;
+  min-height: var(--alto-tactil);
+  margin-bottom: var(--espacio-4);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--color-texto);
+  background: var(--color-fondo-2);
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.alerta-stock__ver {
+  font-size: var(--texto-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-etiquetas);
+  text-decoration: underline;
+}
+
+.filtros-panel {
+  display: grid;
+  gap: var(--espacio-3);
+}
+.pestanas {
+  display: flex;
+  gap: var(--espacio-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pestanas__boton {
+  min-height: 40px;
+  padding: 0 var(--espacio-3);
+  border: var(--borde-fino);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  font-size: var(--texto-s);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pestanas__boton[aria-pressed='true'] {
+  border-color: var(--color-texto);
+  background: var(--color-texto);
+  color: var(--color-fondo);
+}
+
+.filas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--borde-fino);
+}
+/* Cada producto: en el celular, una "tarjeta" en dos renglones. */
+.fila {
+  display: grid;
+  grid-template-columns: auto 56px 1fr;
+  grid-template-areas:
+    'elegir foto datos'
+    'elegir foto stock';
+  gap: var(--espacio-1) var(--espacio-3);
+  align-items: center;
+  padding: var(--espacio-3) 0;
+  border-bottom: var(--borde-fino);
+}
+.fila--borrador .fila__foto,
+.fila--borrador .fila__nombre {
+  opacity: 0.65;
+}
+.fila__elegir {
+  grid-area: elegir;
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--color-texto);
+}
+.fila__foto {
+  grid-area: foto;
+  aspect-ratio: 1;
+  background: var(--color-foto);
+  overflow: hidden;
+}
+.fila__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fila__datos {
+  grid-area: datos;
+  display: grid;
+  gap: var(--espacio-1);
+  min-width: 0;
+}
+.fila__nombre {
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-l);
+  line-height: 1.2;
+  text-decoration: none;
+}
+.fila__nombre:hover,
+.fila__nombre:focus-visible {
+  text-decoration: underline;
+}
+.fila__detalle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-1);
+}
+.fila__precio {
+  font-size: var(--texto-s);
+}
+.fila__precio del {
+  color: var(--color-texto-suave);
+}
+.stock {
+  grid-area: stock;
+  display: grid;
+  gap: var(--espacio-1);
+  justify-items: start;
+}
+/* Mientras se guarda un toque de stock: atenuado y con el cursor de espera. */
+.stock .cantidad[aria-busy='true'] {
+  opacity: 0.55;
+  cursor: progress;
+}
+.stock__error {
+  font-size: var(--texto-xs);
+}
+
+/* Barra de descuento para varios productos. */
+.barra-descuento {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--espacio-3);
+  margin: var(--espacio-3) 0;
+  padding: var(--espacio-4);
+  border: 1px solid var(--color-texto);
+  background: var(--color-fondo);
+}
+.barra-descuento__titulo {
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-l);
+}
+.barra-descuento__campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-3);
+}
+.barra-descuento__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  align-items: center;
+}
+
+/* ============================================================
+   5. PRODUCTO
+   ============================================================ */
+
+.estado-producto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-4);
+}
+.estado-producto a {
+  font-size: var(--texto-s);
+}
+
+.fotos-panel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fotos-panel li {
+  display: grid;
+  gap: var(--espacio-1);
+}
+.fotos-panel img {
+  aspect-ratio: 1;
+  width: 100%;
+  object-fit: cover;
+  border: var(--borde-fino);
+}
+
+.zona-peligro {
+  display: grid;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-6);
+  padding: var(--espacio-4);
+  border: 1px dashed var(--color-texto-suave);
+}
+
+/* ============================================================
+   6. LISTAS ORDENABLES (destacados, colecciones, materiales)
+   ============================================================ */
+
+.orden {
+  margin: 0 0 var(--espacio-4);
+  padding: 0;
+  list-style: none;
+  border-top: var(--borde-fino);
+}
+.orden__fila {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--espacio-3);
+  align-items: center;
+  padding: var(--espacio-2) 0;
+  border-bottom: var(--borde-fino);
+}
+.orden__numero {
+  min-width: 1.5rem;
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-l);
+  color: var(--color-acento);
+}
+.orden__nombre {
+  display: grid;
+  gap: var(--espacio-1);
+  justify-items: start;
+}
+.orden__detalle {
+  font-size: var(--texto-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--espaciado-etiquetas);
+  color: var(--color-texto-suave);
+}
+.orden__botones {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1);
+}
+/* Fila sin número (materiales): el nombre ocupa la primera columna. */
+.orden__fila--abrible:not(:has(.orden__numero)) {
+  grid-template-columns: 1fr auto;
+}
+.orden__edicion {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--espacio-3);
+  justify-items: start;
+  padding: var(--espacio-3) 0;
+}
+.orden__edicion .formulario {
+  width: 100%;
+}
+
+.sumar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--espacio-3);
+  align-items: end;
+  max-width: 32rem;
+  margin-bottom: var(--espacio-4);
+}
+.tarjeta-panel {
+  display: grid;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-4);
+  padding: var(--espacio-4);
+  border: var(--borde-fino);
+  background: var(--color-foto);
+}
+
+/* ============================================================
+   7. PANTALLAS GRANDES: menú lateral
+   ============================================================ */
+
+@media (min-width: 48rem) {
+  .panel {
+    display: grid;
+    grid-template-columns: 13rem 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+  }
+  .panel__barra {
+    grid-column: 1 / -1;
+  }
+  .panel__menu {
+    border-bottom: 0;
+    border-right: var(--borde-fino);
+  }
+  .panel__menu ul {
+    flex-direction: column;
+    padding: var(--espacio-4) var(--espacio-2);
+  }
+  .panel__link {
+    width: 100%;
+    border-bottom: 0;
+    border-left: 2px solid transparent;
+  }
+  .panel__link.active {
+    border-left-color: var(--color-texto);
+  }
+  .panel__contenido {
+    padding: var(--espacio-5) var(--espacio-6) var(--espacio-6);
+  }
+  .campos-fila {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+  .filtros-panel {
+    grid-template-columns: minmax(14rem, 20rem) 1fr;
+    align-items: center;
+  }
+  /* Si las pestañas no entran en un renglón, pasan al siguiente (no se cortan). */
+  .pestanas {
+    flex-wrap: wrap;
+  }
+  /* En escritorio, cada producto entra en un solo renglón. */
+  .fila {
+    grid-template-columns: auto 56px 1fr auto;
+    grid-template-areas: 'elegir foto datos stock';
+  }
+  .fotos-panel {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
