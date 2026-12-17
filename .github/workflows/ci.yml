@@ -1,0 +1,115 @@
+# -----------------------------------------------------------------------------
+# Integración continua (CI) con GitHub Actions.
+#
+# Cuándo corre (especificación):
+#   - en cada push a develop;
+#   - en cada pull request a main (antes de publicar).
+#
+# Qué hace, en una máquina Linux limpia de GitHub:
+#   1. calidad: lint, formato y los tests unitarios y de integración.
+#   2. e2e: los tests de punta a punta con Playwright (solo si pasó el 1).
+# Si algo falla, GitHub lo marca con una cruz roja en el commit o en el PR.
+#
+# No usa ninguna clave: los tests levantan su propio MongoDB en memoria y
+# definen sus propias variables (ver scripts/servidor-e2e.js).
+# -----------------------------------------------------------------------------
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main]
+
+# SEGURIDAD: permisos mínimos. La CI solo necesita leer el código; así, si
+# alguna herramienta del proceso estuviera comprometida, no podría escribir
+# en el repositorio.
+permissions:
+  contents: read
+
+# Si se suben dos commits seguidos, se cancela la corrida vieja (ahorra minutos).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Dónde guarda MongoDB (para los tests) su descarga. Ruta completa: dentro de
+# una variable de entorno, "~" no se expande.
+env:
+  MONGOMS_DOWNLOAD_DIR: /home/runner/.cache/mongodb-binaries
+
+jobs:
+  calidad:
+    name: Lint, formato y tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Bajar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node 22 (con caché de npm)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # MongoDB para los tests (mongodb-memory-server) pesa unos 100 MB: se
+      # guarda en caché entre corridas para no bajarlo cada vez.
+      - name: Caché del MongoDB de los tests
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Instalar dependencias
+        # npm ci: instala exactamente lo que dice package-lock.json.
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Formato (Prettier)
+        run: npm run format:check
+
+      - name: Tests unitarios y de integración (Vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  e2e:
+    name: Tests de punta a punta (Playwright)
+    needs: calidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar Chromium para Playwright
+        # --with-deps: también las librerías del sistema que necesita Chromium en Linux.
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests de punta a punta
+        run: npm run test:e2e
+
+      # Si algo falla, se guarda el informe (con capturas y trazas) para
+      # descargarlo desde la página de la corrida en GitHub.
+      - name: Guardar el informe si falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-playwright
+          path: playwright-report/
+          retention-days: 7

@@ -2,14 +2,43 @@
 <html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/concha.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F4EDE4" />
+    <title>Nacar Atelier · Accesorios con piedras naturales</title>
     <meta
       name="description"
       content="Nacar Atelier: accesorios con piedras naturales, perlas, cristales y acero. Diseño delicado y atemporal, desde Mendoza con envíos a todo el país."
     />
-    <title>Nacar Atelier</title>
+
+    <!-- Íconos: pestaña del navegador, pantalla de inicio del iPhone y de Android. -->
+    <link rel="icon" type="image/svg+xml" href="/concha.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#F4EDE4" />
+
+    <!--
+      Vista previa al compartir un link (WhatsApp, Instagram, Facebook):
+      Open Graph. Las URLs tienen que ser ABSOLUTAS (con el dominio):
+      %URL_SITIO% lo reemplaza el build por la URL real (ver vite.config.js).
+      Es la misma vista previa para todas las páginas: WhatsApp no ejecuta el
+      JavaScript de la tienda, así que no ve el nombre ni la foto de cada pieza.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nacar Atelier" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content="Nacar Atelier · Diseño delicado y atemporal" />
+    <meta
+      property="og:description"
+      content="Accesorios con piedras naturales, perlas, cristales y acero. Mendoza · Envíos a todo el país."
+    />
+    <meta property="og:url" content="%URL_SITIO%/" />
+    <meta property="og:image" content="%URL_SITIO%/img/compartir.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Cadenas doradas y plateadas sobre tela marrón, junto al nombre Nacar Atelier"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>

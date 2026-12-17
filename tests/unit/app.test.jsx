@@ -2,44 +2,56 @@
 /*
  * tests/unit/app.test.jsx
  *
- * Tests de humo de las rutas: comprueban que cada ruta muestra la página
- * correcta. Usan un router en memoria (MemoryRouter) en vez de la URL real.
+ * Tests de humo de las rutas: cada ruta muestra la página correcta. Usan un
+ * router en memoria y la API simulada (ver ayudantes/tienda.jsx).
  */
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import App from '../../src/App.jsx'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { screen } from '@testing-library/react'
+import { simularApi, mostrarEn, limpiarTienda } from './ayudantes/tienda.jsx'
 
-/** Renderiza la app como si la URL fuera `ruta`. */
-function renderEnRuta(ruta) {
-  return render(
-    <MemoryRouter initialEntries={[ruta]}>
-      <App />
-    </MemoryRouter>,
-  )
-}
+beforeEach(() => {
+  limpiarTienda()
+  simularApi({
+    '/api/productos': [],
+    '/api/productos?destacados=1': [],
+    '/api/colecciones': [],
+    '/api/materiales': [],
+  })
+})
 
 describe('Rutas de la app', () => {
-  it('el inicio muestra el nombre de la marca, sin acento', () => {
-    renderEnRuta('/')
-    expect(screen.getByRole('heading', { level: 1, name: 'Nacar Atelier' })).toBeInTheDocument()
+  it('el encabezado muestra la marca, sin acento, con link al inicio', () => {
+    mostrarEn('/')
+    expect(screen.getByRole('link', { name: 'Nacar Atelier, inicio' })).toHaveAttribute('href', '/')
   })
 
-  it('el link a Instagram se abre en otra pestaña sin pasar la referencia', () => {
-    renderEnRuta('/')
-    const link = screen.getByRole('link', { name: 'Instagram' })
+  it('los links externos (Instagram) se abren en otra pestaña sin pasar la referencia', async () => {
+    mostrarEn('/')
+    const link = await screen.findByRole('link', { name: '@nacar_atelier_' })
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', expect.stringContaining('noreferrer'))
   })
 
-  it('/gestion carga el panel de forma diferida', async () => {
-    renderEnRuta('/gestion')
-    // findBy espera a que termine la carga diferida (React.lazy).
-    expect(await screen.findByRole('heading', { name: 'Gestión' })).toBeInTheDocument()
+  it.each([
+    ['/catalogo', 'Catálogo'],
+    ['/lista', 'Mi lista'],
+    ['/cuida-tu-joya', 'Cuidá tu joya'],
+    ['/como-comprar', 'Cómo comprar'],
+    ['/nosotras', 'Nosotras'],
+  ])('%s muestra su página', async (ruta, titulo) => {
+    mostrarEn(ruta)
+    expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeInTheDocument()
+  })
+
+  it('/gestion carga el panel de forma diferida y, sin sesión, muestra el login', async () => {
+    mostrarEn('/gestion')
+    // findBy espera a que termine la carga diferida (React.lazy) y la consulta de la sesión.
+    expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Nacar Atelier, inicio' })).toBeNull()
   })
 
   it('una ruta inexistente muestra la página no encontrada', () => {
-    renderEnRuta('/esto-no-existe')
+    mostrarEn('/esto-no-existe')
     expect(screen.getByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
   })
 })

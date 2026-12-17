@@ -1,0 +1,14 @@
+{
+  "name": "Nacar Atelier",
+  "short_name": "Nacar Atelier",
+  "description": "Accesorios con piedras naturales, perlas, cristales y acero. Diseño delicado y atemporal.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4EDE4",
+  "theme_color": "#F4EDE4",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

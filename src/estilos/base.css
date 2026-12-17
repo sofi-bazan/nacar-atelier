@@ -124,3 +124,33 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* --- Indicador de carga (compartido/componentes/Cargando.jsx) --- */
+.cargando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-3);
+  min-height: 8rem;
+  padding: var(--espacio-4);
+  color: var(--color-texto-suave);
+  font-size: var(--texto-s);
+}
+.cargando--pantalla {
+  min-height: 70vh;
+}
+/* Un círculo de línea fina con un tramo dorado que gira. */
+.cargando__circulo {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1.5px solid var(--color-linea);
+  border-top-color: var(--color-acento);
+  border-radius: 50%;
+  animation: cargando-girar 0.9s linear infinite;
+}
+@keyframes cargando-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}

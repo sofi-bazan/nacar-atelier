@@ -54,3 +54,91 @@ export function EstrellaCuatroPuntas({ tamano = 12, titulo }) {
     </svg>
   )
 }
+
+/** Atributos comunes de los iconos de trazo fino. */
+function trazo(tamano, titulo) {
+  return {
+    width: tamano,
+    height: tamano,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.2,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    ...atributosAccesibles(titulo),
+  }
+}
+
+/** Globo de conversación (consultas por WhatsApp). Monocromo, sin el logo de la marca de WhatsApp. */
+export function IconoMensaje({ tamano = 20, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z" />
+      <path d="M8 9.5h8M8 12.5h5" />
+    </svg>
+  )
+}
+
+/** Signo más. */
+export function IconoMas({ tamano = 16, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
+/** Signo menos. */
+export function IconoMenos({ tamano = 16, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M5 12h14" />
+    </svg>
+  )
+}
+
+/** Cruz (quitar, cerrar). */
+export function IconoCerrar({ tamano = 16, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  )
+}
+
+/** Flecha fina hacia la derecha (links de "ver más"). */
+export function IconoFlecha({ tamano = 16, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M4 12h15M14 7l5 5-5 5" />
+    </svg>
+  )
+}
+
+/** Gota (resistencia al agua). */
+export function IconoGota({ tamano = 18, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10z" />
+    </svg>
+  )
+}
+
+/** Flecha fina hacia arriba (subir en una lista ordenable). */
+export function IconoSubir({ tamano = 16, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M12 19V5M7 10l5-5 5 5" />
+    </svg>
+  )
+}
+
+/** Flecha fina hacia abajo (bajar en una lista ordenable). */
+export function IconoBajar({ tamano = 16, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M12 5v14M7 14l5 5 5-5" />
+    </svg>
+  )
+}

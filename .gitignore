@@ -17,6 +17,9 @@ dist/
 # Base de datos local de desarrollo (npm run db:local)
 .datos-locales/
 
+# Respaldos de la base (npm run respaldar): tienen datos reales
+respaldos/
+
 # Resultados de tests
 coverage/
 playwright-report/
@@ -27,3 +30,6 @@ blob-report/
 .DS_Store
 Thumbs.db
 *.log
+
+# Guía de aprendizaje (solo local)
+docs/aprendizaje/
