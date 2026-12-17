@@ -18,6 +18,7 @@
  */
 import { generarSlug } from '../../netlify/functions/_lib/slug.js'
 import { ID_CONFIGURACION } from '../../netlify/functions/_lib/catalogo.js'
+import { FOTO_DEMO } from '../../netlify/functions/_lib/fotos.js'
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000
 
@@ -122,9 +123,10 @@ export async function cargarDatosPrueba(db, datos, { ahora = new Date() } = {}) 
       waterproof: p.waterproof ?? material.waterproofPorDefecto,
       destacado: Boolean(p.destacado),
       ordenDestacado: p.destacado ? ordenDestacado++ : null,
-      // Sin fotos por ahora: la tienda muestra la foto de muestra.
-      // Las fotos de Cloudinary se suman en la etapa 6.
-      fotos: [],
+      // Foto de muestra (public/img/muestra-nacar.jpeg), la misma para todos,
+      // hasta que haya fotos reales en Cloudinary (etapa 6). Con ella los
+      // productos de prueba cumplen la regla "para publicar hace falta una foto".
+      fotos: [FOTO_DEMO],
       publicadoEn: publicadoEnDePrueba(indice, ahora),
       actualizadoEn: ahora,
       ...especiales[p.nombre],
