@@ -27,3 +27,6 @@ blob-report/
 .DS_Store
 Thumbs.db
 *.log
+
+# Guía de aprendizaje (solo local)
+docs/aprendizaje/
