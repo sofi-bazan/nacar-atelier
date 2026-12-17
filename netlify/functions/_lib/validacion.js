@@ -122,3 +122,96 @@ export const esquemaFiltrosCatalogo = z.object({
 
 /** Slug de un producto (GET /api/producto?slug=...). */
 export const esquemaSlug = z.object({ slug })
+
+// --- Cuerpos JSON (pedidos POST del panel) -----------------------------------
+
+/** Tamaño máximo del cuerpo de un pedido: 10 KB alcanzan de sobra para un formulario. */
+const MAXIMO_CUERPO = 10_000
+
+/**
+ * Lee el cuerpo JSON de un pedido.
+ * Devuelve { ok: true, datos } o { ok: false, mensaje }.
+ *
+ * SEGURIDAD:
+ *   - Exige Content-Type: application/json. Un formulario HTML de otro sitio
+ *     solo puede mandar text/plain o form-data, nunca JSON: es otra barrera
+ *     contra CSRF.
+ *   - Limita el tamaño, para que nadie mande megas de basura (denegación de
+ *     servicio).
+ *   - Exige un objeto: ni un array, ni un número, ni null.
+ */
+export async function leerCuerpoJson(req) {
+  const tipo = req.headers.get('content-type') ?? ''
+  if (!tipo.toLowerCase().startsWith('application/json')) {
+    return { ok: false, mensaje: 'El pedido tiene que ser JSON.' }
+  }
+  const texto = await req.text()
+  if (texto.length > MAXIMO_CUERPO) return { ok: false, mensaje: 'El pedido es demasiado grande.' }
+  try {
+    const datos = JSON.parse(texto)
+    if (datos === null || typeof datos !== 'object' || Array.isArray(datos)) {
+      return { ok: false, mensaje: 'El pedido no tiene el formato esperado.' }
+    }
+    return { ok: true, datos }
+  } catch {
+    return { ok: false, mensaje: 'El pedido no es un JSON válido.' }
+  }
+}
+
+// --- Usuarios y contraseñas --------------------------------------------------
+
+/** Usuario tal como se escribe al loguearse (se compara en minúsculas). */
+const usuarioIngresado = z.string().trim().toLowerCase().min(1, 'falta el usuario').max(100)
+
+/** Usuario nuevo: 3 a 30 caracteres, minúsculas, números, punto, guion o guion bajo. */
+export const usuarioNuevo = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9._-]{3,30}$/, 'usá de 3 a 30 letras, números, punto o guion, sin espacios')
+
+/**
+ * Contraseña nueva: mínimo 10 caracteres (especificación).
+ *
+ * SEGURIDAD: máximo 72 BYTES. bcrypt ignora todo lo que pase de 72 bytes:
+ * una contraseña más larga se guardaría "recortada" sin avisar. Se cuentan
+ * bytes y no letras porque la ñ o una letra con tilde ocupan 2 bytes.
+ */
+export const passwordNueva = z
+  .string()
+  .min(10, 'tiene que tener al menos 10 caracteres')
+  .refine(
+    (p) => Buffer.byteLength(p, 'utf8') <= 72,
+    'es demasiado larga (máximo 72 caracteres; la ñ y las letras con tilde cuentan doble)',
+  )
+  .refine((p) => p.trim().length > 0, 'no puede ser solo espacios')
+
+/**
+ * Login (POST /api/admin-login).
+ * z.strictObject rechaza claves que no estén en la lista.
+ */
+export const esquemaLogin = z.strictObject({
+  usuario: usuarioIngresado,
+  password: z.string().min(1, 'falta la contraseña').max(200),
+})
+
+/** Cambio de contraseña (POST /api/admin-password). */
+export const esquemaCambioPassword = z.strictObject({
+  actual: z.string().min(1, 'falta la contraseña actual').max(200),
+  nueva: passwordNueva,
+})
+
+/**
+ * Recuperación de contraseña (POST /api/admin-recuperar). Dos acciones:
+ *   - solicitar:   { accion: 'solicitar', usuario }
+ *   - restablecer: { accion: 'restablecer', token, nueva }
+ * El token son 32 bytes aleatorios en base64url: exactamente 43 caracteres.
+ */
+export const esquemaRecuperar = z.discriminatedUnion('accion', [
+  z.strictObject({ accion: z.literal('solicitar'), usuario: usuarioIngresado }),
+  z.strictObject({
+    accion: z.literal('restablecer'),
+    token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'el link no es válido'),
+    nueva: passwordNueva,
+  }),
+])
