@@ -14,6 +14,7 @@ import adminDescuentos from '../../netlify/functions/admin-descuentos.js'
 import adminColecciones from '../../netlify/functions/admin-colecciones.js'
 import adminMateriales from '../../netlify/functions/admin-materiales.js'
 import adminConfiguracion from '../../netlify/functions/admin-configuracion.js'
+import cloudinaryFirma from '../../netlify/functions/cloudinary-firma.js'
 import {
   iniciarBase,
   detenerBase,
@@ -44,6 +45,7 @@ const OPERACIONES = [
   ['admin-materiales', adminMateriales, 'DELETE', `/api/admin-materiales?id=${ID}`],
   ['admin-configuracion', adminConfiguracion, 'GET', '/api/admin-configuracion'],
   ['admin-configuracion', adminConfiguracion, 'PATCH', '/api/admin-configuracion'],
+  ['cloudinary-firma', cloudinaryFirma, 'POST', '/api/cloudinary-firma'],
 ]
 
 let db

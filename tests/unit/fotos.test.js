@@ -1,15 +1,21 @@
 /*
  * tests/unit/fotos.test.js
  *
- * Foto de muestra y borrado de fotos (_lib/fotos.js).
+ * Fotos de muestra y borrado de fotos (_lib/fotos.js). El borrado real en
+ * Cloudinary se reemplaza por una función falsa (vi.mock).
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { borrarDeCloudinary } from '../../netlify/functions/_lib/cloudinary.js'
 import {
   FOTO_DEMO,
   esFotoDemo,
   borrarFotosDeCloudinary,
   fotosDemoPara,
 } from '../../netlify/functions/_lib/fotos.js'
+
+vi.mock('../../netlify/functions/_lib/cloudinary.js', () => ({ borrarDeCloudinary: vi.fn() }))
+
+beforeEach(() => borrarDeCloudinary.mockReset().mockResolvedValue(undefined))
 
 describe('foto de muestra', () => {
   it('apunta al archivo de public/ y se reconoce como de muestra', () => {
@@ -39,14 +45,13 @@ describe('fotosDemoPara', () => {
 })
 
 describe('borrarFotosDeCloudinary', () => {
-  it('sin fotos, o solo con la de muestra, no hace nada', async () => {
-    await expect(borrarFotosDeCloudinary([])).resolves.toBeUndefined()
-    await expect(borrarFotosDeCloudinary([FOTO_DEMO.publicId])).resolves.toBeUndefined()
+  it('a Cloudinary solo le pide borrar las fotos que son de Cloudinary', async () => {
+    await borrarFotosDeCloudinary([FOTO_DEMO.publicId, 'nacar-atelier/productos/abc'])
+    expect(borrarDeCloudinary).toHaveBeenCalledWith(['nacar-atelier/productos/abc'])
   })
 
-  it('con fotos de Cloudinary falla a propósito hasta la etapa 6', async () => {
-    await expect(
-      borrarFotosDeCloudinary([FOTO_DEMO.publicId, 'nacar-atelier/productos/abc']),
-    ).rejects.toThrow(/etapa 6/)
+  it('si Cloudinary falla, el error sube (así el producto no se borra)', async () => {
+    borrarDeCloudinary.mockRejectedValueOnce(new Error('Cloudinary caído'))
+    await expect(borrarFotosDeCloudinary(['nacar-atelier/productos/abc'])).rejects.toThrow(/caído/)
   })
 })

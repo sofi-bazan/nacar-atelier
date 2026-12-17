@@ -271,3 +271,67 @@ describe('productos', () => {
     expect(await screen.findByRole('button', { name: 'Publicar' })).toBeInTheDocument()
   })
 })
+
+describe('fotos de un producto', () => {
+  /** Un producto con dos fotos de Cloudinary. */
+  const conFotos = (ids) =>
+    productoAdmin({
+      estado: 'borrador',
+      fotos: ids.map((publicId, orden) => ({
+        publicId,
+        url: `https://res.cloudinary.com/nube/image/upload/v1/${publicId}.jpg`,
+        ancho: 800,
+        alto: 800,
+        orden,
+      })),
+    })
+  const A = 'nacar-atelier/productos/a'
+  const B = 'nacar-atelier/productos/b'
+
+  /** API del panel con un producto que guarda las fotos que le mandan. */
+  function apiConFotos() {
+    let actual = conFotos([A, B])
+    return simularPanel(
+      sesionAbierta({
+        'GET /api/admin-productos': () => [200, actual],
+        'GET /api/admin-materiales': () => [200, [MATERIAL]],
+        'GET /api/admin-colecciones': () => [200, []],
+        'PATCH /api/admin-productos': (cuerpo) => {
+          actual = conFotos(cuerpo.fotos)
+          return [200, actual]
+        },
+      }),
+    )
+  }
+
+  it('muestra las fotos en versión chica de Cloudinary y la primera como principal', async () => {
+    apiConFotos()
+    mostrarEn(`/gestion/productos/${'b'.repeat(24)}`)
+    const primera = await screen.findByRole('img', { name: 'Foto 1 de 2' })
+    expect(primera.getAttribute('src')).toContain('/upload/f_auto,q_auto,c_limit,w_240/')
+    expect(screen.getByText('Principal')).toBeInTheDocument()
+  })
+
+  it('"Hacer principal" manda las fotos en el orden nuevo', async () => {
+    const usuario = userEvent.setup()
+    const pedidos = apiConFotos()
+    mostrarEn(`/gestion/productos/${'b'.repeat(24)}`)
+    await usuario.click(await screen.findByRole('button', { name: 'Hacer principal' }))
+    await waitFor(() => expect(pedidos.some((p) => p.metodo === 'PATCH')).toBe(true))
+    expect(pedidos.find((p) => p.metodo === 'PATCH').cuerpo).toEqual({ fotos: [B, A] })
+  })
+
+  it('quitar una foto pide confirmación y después manda la lista sin ella', async () => {
+    const usuario = userEvent.setup()
+    const pedidos = apiConFotos()
+    mostrarEn(`/gestion/productos/${'b'.repeat(24)}`)
+    await usuario.click(await screen.findByRole('button', { name: 'Quitar la foto 1' }))
+    // Antes de confirmar no se mandó nada.
+    expect(pedidos.some((p) => p.metodo === 'PATCH')).toBe(false)
+    expect(screen.getByText(/no se puede deshacer/)).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Quitar' }))
+    await waitFor(() => expect(pedidos.some((p) => p.metodo === 'PATCH')).toBe(true))
+    expect(pedidos.find((p) => p.metodo === 'PATCH').cuerpo).toEqual({ fotos: [B] })
+    expect(await screen.findByText('Foto quitada.')).toBeInTheDocument()
+  })
+})
