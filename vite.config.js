@@ -95,5 +95,8 @@ export default defineConfig({
     // Los tests de integración levantan un MongoDB en memoria: la primera vez
     // lo descargan (unos 100 MB), así que se les da más tiempo para preparar.
     hookTimeout: 180_000,
+    // bcrypt tarda ~0,5 s por operación a propósito (costo 12): los tests de
+    // login hacen varias seguidas.
+    testTimeout: 30_000,
   },
 })

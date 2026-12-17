@@ -8,6 +8,10 @@
  *   - cargarDatos(db): carga los mismos datos de prueba que usa la tienda.
  *   - pedir(handler, ruta, opciones): llama a una función de la API como lo
  *     haría Netlify y devuelve { estado, cuerpo, respuesta }.
+ *   - pedirPanel(handler, ruta, opciones): lo mismo, pero como lo haría el
+ *     panel: JSON, con origen, X-Requested-With, cookie e IP. Además
+ *     devuelve `cookie`: la cookie de sesión que mandó el servidor (o null).
+ *   - ORIGEN: el origen de la tienda en los tests.
  *
  * Cada archivo de test levanta su propio MongoDB, así los archivos corren en
  * paralelo sin pisarse los datos.
@@ -20,11 +24,16 @@ import { cargarDatosPrueba } from '../../../scripts/lib/datos-prueba.js'
 
 let servidor = null
 
+/** Origen de la tienda en los tests (lo que valdría URL_SITIO). */
+export const ORIGEN = 'http://localhost:8888'
+
 /** Levanta MongoDB en memoria y devuelve el `db` ya preparado. */
 export async function iniciarBase() {
   servidor = await MongoMemoryServer.create()
   process.env.MONGODB_URI = servidor.getUri()
   process.env.MONGODB_DB = 'nacar-test'
+  process.env.JWT_SECRET = 'clave-de-prueba-solo-para-tests-'.repeat(2)
+  process.env.URL_SITIO = ORIGEN
   const db = await obtenerDb()
   await prepararBase(db)
   return db
@@ -52,4 +61,58 @@ export async function pedir(handler, ruta, opciones = {}) {
   const respuesta = await handler(new Request(`http://localhost${ruta}`, opciones))
   const cuerpo = await respuesta.json()
   return { estado: respuesta.status, cuerpo, respuesta }
+}
+
+/**
+ * Llama a un handler como lo haría el panel.
+ * Opciones:
+ *   metodo        'POST' por defecto
+ *   cuerpo        objeto que se manda como JSON (o texto, tal cual)
+ *   cookie        valor "nacar_sesion=..." para mandar la sesión
+ *   ip            IP de quien pide (por defecto 10.0.0.1)
+ *   sinCsrf       true para NO mandar X-Requested-With
+ *   origen        Origin que se manda (por defecto ORIGEN; null para no mandarlo)
+ *   encabezados   encabezados extra
+ *   pendientes    array donde se guardan las promesas de context.waitUntil
+ */
+export async function pedirPanel(handler, ruta, opciones = {}) {
+  const {
+    metodo = 'POST',
+    cuerpo,
+    cookie,
+    ip = '10.0.0.1',
+    sinCsrf = false,
+    origen = ORIGEN,
+    encabezados = {},
+    pendientes = [],
+  } = opciones
+
+  const headers = new Headers({ 'Content-Type': 'application/json', ...encabezados })
+  if (!sinCsrf) headers.set('X-Requested-With', 'fetch')
+  if (origen) headers.set('Origin', origen)
+  if (cookie) headers.set('Cookie', cookie)
+
+  const req = new Request(`http://localhost${ruta}`, {
+    method: metodo,
+    headers,
+    body:
+      cuerpo === undefined
+        ? undefined
+        : typeof cuerpo === 'string'
+          ? cuerpo
+          : JSON.stringify(cuerpo),
+  })
+  // El "context" que Netlify le pasa a las funciones: IP y waitUntil.
+  const context = { ip, waitUntil: (promesa) => pendientes.push(promesa) }
+
+  const respuesta = await handler(req, context)
+  const setCookie = respuesta.headers.get('set-cookie')
+  return {
+    estado: respuesta.status,
+    cuerpo: await respuesta.json(),
+    respuesta,
+    setCookie,
+    // Solo "nombre=valor", que es lo que el navegador manda de vuelta.
+    cookie: setCookie ? setCookie.split(';')[0] : null,
+  }
 }
