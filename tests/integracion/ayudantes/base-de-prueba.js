@@ -12,6 +12,8 @@
  *     panel: JSON, con origen, X-Requested-With, cookie e IP. Además
  *     devuelve `cookie`: la cookie de sesión que mandó el servidor (o null).
  *   - ORIGEN: el origen de la tienda en los tests.
+ *   - sesionDePrueba(db): crea la cuenta de administradora y devuelve la
+ *     cookie de sesión lista para usar en pedirPanel({ cookie }).
  *
  * Cada archivo de test levanta su propio MongoDB, así los archivos corren en
  * paralelo sin pisarse los datos.
@@ -21,6 +23,8 @@ import { MongoMemoryServer } from 'mongodb-memory-server'
 import { obtenerDb, cerrarConexion } from '../../../netlify/functions/_lib/db.js'
 import { prepararBase } from '../../../scripts/lib/preparar-base.js'
 import { cargarDatosPrueba } from '../../../scripts/lib/datos-prueba.js'
+import { crearAdmin } from '../../../scripts/lib/admins.js'
+import { crearToken, NOMBRE_COOKIE } from '../../../netlify/functions/_lib/auth.js'
 
 let servidor = null
 
@@ -115,4 +119,18 @@ export async function pedirPanel(handler, ruta, opciones = {}) {
     // Solo "nombre=valor", que es lo que el navegador manda de vuelta.
     cookie: setCookie ? setCookie.split(';')[0] : null,
   }
+}
+
+/**
+ * Crea (o reemplaza) la cuenta de administradora y devuelve su cookie de
+ * sesión. Firma el token directamente en vez de pasar por el login, que
+ * tarda medio segundo por bcrypt (el login ya tiene sus propios tests).
+ */
+export async function sesionDePrueba(db) {
+  const admin = await crearAdmin(db, {
+    usuario: 'duena',
+    password: 'contraseña-de-prueba-1',
+    reemplazar: true,
+  })
+  return `${NOMBRE_COOKIE}=${crearToken(admin)}`
 }
