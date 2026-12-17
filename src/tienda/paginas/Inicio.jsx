@@ -1,51 +1,122 @@
 /*
- * Inicio.jsx  (VERSIÓN PROVISORIA — etapa 1)
+ * tienda/paginas/Inicio.jsx  →  ruta /
  *
- * Página de inicio de la tienda. Por ahora es una portada simple que sirve
- * para comprobar que la base funciona: tipografías, colores, separador e
- * imagen de muestra. En la etapa de la tienda se reemplaza por el inicio
- * real (presentación de la marca, colecciones, destacados y novedades).
+ * Inicio de la tienda:
+ *   1. Presentación de la marca: foto grande, lema y una línea de texto. Sin
+ *      "hero" con botón gigante: un link de texto al catálogo.
+ *   2. Destacados (los que eligió la dueña, en su orden).
+ *   3. Colecciones, como un índice tipográfico (estilo catálogo en papel).
+ *   4. Novedades (las piezas con la etiqueta "Nuevo").
+ *   5. Cierre con una frase manuscrita.
  *
- * Ruta: /
- * Recibe: nada. Devuelve: la portada.
+ * Datos: /api/productos?destacados=1, /api/productos y /api/colecciones.
  */
-import { IconoConcha } from '../../compartido/componentes/Iconos.jsx'
+import { Link } from 'react-router-dom'
+import { useDatos } from '../../compartido/useDatos.js'
+import { IconoFlecha } from '../../compartido/componentes/Iconos.jsx'
 import Separador from '../../compartido/componentes/Separador.jsx'
-import './Inicio.css'
+import Foto from '../componentes/Foto.jsx'
+import GrillaProductos from '../componentes/GrillaProductos.jsx'
+import { Cargando, MensajeError } from '../componentes/Estado.jsx'
+import { useConfiguracion } from '../contexto/useTienda.js'
+import { LEMA } from '../textos.js'
+
+/** Máximo de novedades en el inicio. */
+const MAXIMO_NOVEDADES = 4
 
 export default function Inicio() {
+  const { textos } = useConfiguracion()
+  const destacados = useDatos('/api/productos?destacados=1')
+  const todos = useDatos('/api/productos')
+  const colecciones = useDatos('/api/colecciones')
+
+  // Cuántas piezas tiene cada colección (para el índice y para esconder las vacías).
+  const cantidadPorColeccion = new Map()
+  for (const producto of todos.datos ?? []) {
+    if (producto.coleccion) {
+      const id = producto.coleccion.id
+      cantidadPorColeccion.set(id, (cantidadPorColeccion.get(id) ?? 0) + 1)
+    }
+  }
+  const coleccionesConPiezas = (colecciones.datos ?? []).filter((c) =>
+    cantidadPorColeccion.has(c.id),
+  )
+  const novedades = (todos.datos ?? [])
+    .filter((p) => p.etiquetas.includes('nuevo'))
+    .slice(0, MAXIMO_NOVEDADES)
+  const portada = destacados.datos?.[0]
+
   return (
-    <main className="inicio contenedor">
-      <header className="inicio__marca">
-        <span className="inicio__concha">
-          <IconoConcha tamano={40} />
-        </span>
-        <h1>Nacar Atelier</h1>
-        <p className="etiqueta inicio__lugar">Mendoza · Envíos a todo el país</p>
-      </header>
+    <>
+      <title>Nacar Atelier · Accesorios con piedras naturales</title>
 
-      <figure className="inicio__foto">
-        {/* Foto de muestra provisoria. Ancho y alto fijos para reservar el
-            lugar y que la página no "salte" mientras carga. */}
-        <img src="/img/muestra-nacar.jpeg" alt="Concha de nácar" width="447" height="447" />
-      </figure>
-
-      <p className="inicio__lema">Diseño delicado y atemporal</p>
+      <section className="portada contenedor" aria-labelledby="titulo-portada">
+        <div className="portada__foto">
+          <Foto
+            foto={portada?.fotos[0]}
+            alt={portada?.nombre ?? 'Pieza de Nacar Atelier'}
+            prioridad
+          />
+        </div>
+        <div className="portada__texto">
+          <h1 id="titulo-portada" className="portada__lema">
+            {LEMA}
+          </h1>
+          <p className="portada__presentacion">{textos.presentacion}</p>
+          <Link to="/catalogo" className="link-flecha">
+            Ver el catálogo <IconoFlecha />
+          </Link>
+        </div>
+      </section>
 
       <Separador />
 
-      <section className="inicio__pronto" aria-labelledby="titulo-pronto">
-        <h2 id="titulo-pronto" className="manuscrita inicio__pronto-titulo">
-          Muy pronto
+      <section className="seccion contenedor" aria-labelledby="titulo-destacados">
+        <h2 id="titulo-destacados" className="seccion__titulo">
+          Destacados
         </h2>
-        <p>
-          Estamos preparando la tienda. Mientras tanto, escribinos por{' '}
-          <a href="https://www.instagram.com/nacar_atelier_/" target="_blank" rel="noreferrer">
-            Instagram
-          </a>
-          .
-        </p>
+        {destacados.cargando && <Cargando />}
+        {destacados.error && <MensajeError error={destacados.error} />}
+        {destacados.datos && <GrillaProductos productos={destacados.datos} />}
       </section>
-    </main>
+
+      {coleccionesConPiezas.length > 0 && (
+        <>
+          <Separador />
+          <section className="seccion contenedor" aria-labelledby="titulo-colecciones">
+            <h2 id="titulo-colecciones" className="seccion__titulo">
+              Colecciones
+            </h2>
+            <ul className="indice">
+              {coleccionesConPiezas.map((coleccion) => (
+                <li key={coleccion.id}>
+                  <Link to={`/catalogo?coleccion=${coleccion.slug}`} className="indice__link">
+                    <span className="indice__nombre">{coleccion.nombre}</span>
+                    <span className="indice__cantidad">
+                      {cantidadPorColeccion.get(coleccion.id)}{' '}
+                      {cantidadPorColeccion.get(coleccion.id) === 1 ? 'pieza' : 'piezas'}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+
+      {novedades.length > 0 && (
+        <>
+          <Separador />
+          <section className="seccion contenedor" aria-labelledby="titulo-novedades">
+            <h2 id="titulo-novedades" className="seccion__titulo">
+              Novedades
+            </h2>
+            <GrillaProductos productos={novedades} />
+          </section>
+        </>
+      )}
+
+      <p className="cierre manuscrita">Lo simple a veces es más</p>
+    </>
   )
 }
