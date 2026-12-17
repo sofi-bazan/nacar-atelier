@@ -1,6 +1,6 @@
 # API
 
-> Se actualiza en cada etapa. Última: **etapa 3 (autenticación)**. La gestión de productos y demás llega en la etapa 4.
+> Se actualiza en cada etapa. Última: **etapa 4 (gestión)**. La subida de fotos llega en la etapa 6.
 
 ## Convenciones
 
@@ -183,6 +183,103 @@ No exige sesión. Tiene dos acciones.
 
 - **200** si el token es válido. Guarda la contraseña, **cierra todas las sesiones** y desbloquea la cuenta si estaba bloqueada por intentos. No inicia sesión: después hay que loguearse.
 - **400** si el link no es válido, ya se usó o venció, o si la contraseña nueva no cumple las reglas.
+
+## Endpoints de gestión
+
+Todos exigen sesión y que el pedido venga del panel, igual que `admin-sesion`. Si no, responden **401** o **403**. Los que identifican un elemento lo reciben en la URL como `?id=`; un id mal formado da **400** y uno inexistente, **404**. Todos los cuerpos rechazan claves de más.
+
+### `/api/admin-productos`
+
+| Método   | Ruta                   | Qué hace                                                                                     |
+| -------- | ---------------------- | -------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/admin-productos` | Todos los productos, borradores incluidos: `{ productos, resumen: { agotados, stockBajo } }` |
+| `GET`    | `?id=…`                | Un producto                                                                                  |
+| `POST`   |                        | Crear. **201** con el producto                                                               |
+| `PATCH`  | `?id=…`                | Editar, publicar (`estado: 'publicado'`) o pasar a borrador                                  |
+| `PUT`    |                        | Elegir los destacados y su orden: `{ destacados: [id, id, …] }`                              |
+| `DELETE` | `?id=…`                | Eliminar el producto y sus fotos                                                             |
+
+**Campos de un producto** (al crear son obligatorios `nombre`, `categoria`, `materialId` y `precio`; al editar, cualquiera, al menos uno):
+
+| Campo                | Tipo y reglas                              | Por defecto al crear                       |
+| -------------------- | ------------------------------------------ | ------------------------------------------ |
+| `nombre`             | Texto de 3 a 80                            | —                                          |
+| `frase`              | Texto hasta 120                            | `''`                                       |
+| `descripcion`        | Texto plano hasta 600                      | `''`                                       |
+| `categoria`          | `anillos`, `pulseras`, `collares` o `aros` | —                                          |
+| `materialId`         | Id de un material existente                | —                                          |
+| `coleccionId`        | Id de una colección existente, o `null`    | `null`                                     |
+| `precio`             | Entero de 1 a 10.000.000                   | —                                          |
+| `stock`              | Entero de 0 a 10.000                       | `0`                                        |
+| `modoDisponibilidad` | `automatico` o `consultar`                 | `automatico`                               |
+| `estado`             | `borrador` o `publicado`                   | `borrador` (al crear no se puede publicar) |
+| `waterproof`         | Booleano                                   | El `waterproofPorDefecto` del material     |
+| `destacado`          | Booleano                                   | `false`                                    |
+
+**Reglas:**
+
+- **El slug** se genera del nombre (con `-2`, `-3`… si ya existe). Sigue al nombre mientras el producto **nunca se publicó**; después queda fijo, porque su link pudo haberse compartido.
+- **Publicar exige al menos una foto:** si no la tiene, **400**. La primera publicación guarda `publicadoEn` (la fecha de la etiqueta "Nuevo"). Si vuelve de borrador, la conserva.
+- **Destacados:** marcar `destacado: true` lo pone al final de la lista; desmarcarlo le quita el orden. El `PUT` define la lista completa: los que no vienen dejan de ser destacados.
+- **Eliminar:** primero borra las fotos de Cloudinary. Si eso falla, responde **500** y el producto **no** se borra.
+- **Nombre repetido** en dos altas simultáneas: **409**.
+
+**El producto que devuelve el panel** incluye todo lo de la tienda, más:
+
+- `stock`, `estado`, `modoDisponibilidad`, `ordenDestacado`, `publicadoEn`, `creadoEn` y `actualizadoEn`;
+- `materialId` y `coleccionId`;
+- `fotos` con su `publicId`;
+- `descuento` tal como está guardado, aunque esté vencido, con `vigente: true/false`;
+- `alerta`: `agotado`, `stock-bajo` o `null` (solo en los publicados).
+
+### `POST /api/admin-stock`
+
+**Cuerpo:** `{ id, cambio }`. `cambio` es un entero entre -1000 y 1000, distinto de 0: `1` y `-1` para los botones, u otra cantidad, por ejemplo cuando llega mercadería.
+
+- **200** `{ id, stock, disponibilidad, alerta }`.
+- **409** si el stock quedaría negativo.
+- El cambio es **atómico**: varios toques a la vez no se pisan.
+
+### `POST /api/admin-descuentos`
+
+**Cuerpo:** `{ ids: [...], descuento }`, con `descuento` en uno de estos formatos:
+
+- `{ porcentaje: 1–90, hasta: "AAAA-MM-DD" }`: vale hasta las 23:59 de ese día, hora de Argentina;
+- `{ porcentaje, hasta: null }`: no vence;
+- `null`: quita el descuento.
+
+Respuestas:
+
+- **200** `{ actualizados }`.
+- **400** si la fecha ya pasó o no existe, o si algún id no existe. En ese caso no se aplica a ninguno.
+
+### `/api/admin-colecciones`
+
+| Método   | Qué hace                                                                              |
+| -------- | ------------------------------------------------------------------------------------- |
+| `GET`    | Todas, en orden, con `cantidadProductos`                                              |
+| `POST`   | Crear `{ nombre, descripcion? }`: va al final. Nombre repetido: **409**               |
+| `PATCH`  | `?id=…` Cambiar nombre o descripción. **El slug no cambia**                           |
+| `PUT`    | Reordenar: `{ orden: [todas las ids] }`. Si falta alguna, **400**                     |
+| `DELETE` | `?id=…` Eliminar. Sus productos quedan sin colección: `{ ok, productosSinColeccion }` |
+
+### `/api/admin-materiales`
+
+| Método   | Qué hace                                                                                                                                                                                           |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | Todos, con su ficha, `waterproofPorDefecto` y `cantidadProductos`                                                                                                                                  |
+| `POST`   | Crear (`nombre` obligatorio; `durabilidad`, `color`, `resistenciaAgua`, `idealPara`, `cuidados` y `waterproofPorDefecto` opcionales). Nombre repetido, aunque cambien mayúsculas o tildes: **409** |
+| `PATCH`  | `?id=…` Editar                                                                                                                                                                                     |
+| `DELETE` | `?id=…` Eliminar. Si algún producto lo usa, **409** con cuántos                                                                                                                                    |
+
+### `/api/admin-configuracion`
+
+- **`GET`:** `{ whatsapp, instagram, umbralUltimasUnidades, textos }`.
+- **`PATCH`:** cualquiera de esos campos, al menos uno.
+  - `whatsapp` se acepta como lo escriba la dueña (`"261 250-8683"`, `"+54 9 261…"`) y se guarda en el formato de wa.me (`5492612508683`).
+  - `instagram` acepta el usuario con `@` o la URL del perfil.
+  - `umbralUltimasUnidades` va de 0 a 10; con 0, se apaga "Últimas unidades".
+  - `textos` es `{ nombre: texto }` y se **combina** con los que ya había.
 
 ## Probar a mano
 

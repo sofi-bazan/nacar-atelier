@@ -4,7 +4,7 @@ Tienda web de **Nacar Atelier**, una marca de accesorios de Mendoza, Argentina (
 
 Es un **catálogo de consulta**: las clientas ven los productos, arman una lista y consultan por WhatsApp, donde se cierra la venta. No hay pago dentro de la página. La dueña maneja productos, fotos, stock y descuentos desde un panel privado.
 
-> Estado: **etapa 3, autenticación.** La API de login ya funciona; la tienda y el panel todavía son páginas provisorias.
+> Estado: **etapa 4, gestión.** La API del panel (productos, stock, descuentos, destacados, colecciones, materiales y configuración) ya funciona; la tienda y el panel todavía son páginas provisorias.
 
 ## Stack
 

@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Se actualiza en cada etapa. Última: **etapa 3 (autenticación)**.
+> Se actualiza en cada etapa. Última: **etapa 4 (gestión)**.
 
 ## Vista general
 
@@ -87,6 +87,31 @@ Panel ── GET /api/admin-... (la cookie viaja sola) + X-Requested-With ──
 - **La sesión no se guarda en la base:** todo lo necesario viaja firmado en el JWT. La base solo se consulta para comprobar `versionSesion`, que es lo que permite cerrar todas las sesiones al cambiar la contraseña.
 - **El panel no puede leer la cookie** (es `HttpOnly`). Para saber si hay sesión, pregunta a `GET /api/admin-sesion`.
 - **Recuperación:** `admin-recuperar` genera un token aleatorio, guarda su hash y manda por mail (Resend) el link `/gestion/recuperar#token=…`. Con ese token, el mismo endpoint guarda la contraseña nueva.
+
+## Endpoints de gestión
+
+Los seis endpoints de gestión (`admin-productos`, `admin-stock`, `admin-descuentos`, `admin-colecciones`, `admin-materiales` y `admin-configuracion`) se arman igual:
+
+```js
+export default crearHandlerAdmin({ GET: listar, POST: crear, PATCH: editar })
+```
+
+`crearHandlerAdmin()` (`_lib/admin.js`) hace, en este orden:
+
+1. ¿El endpoint acepta ese método? Si no, **405**.
+2. `requerirSesion()`: si no hay sesión, **401**; si el pedido no viene del panel, **403**.
+3. Llama a la función del método con `{ req, db, admin, context }`.
+4. Si algo falla, **500** genérico y el detalle al log.
+
+Cada función valida su cuerpo con `leerYValidar(req, esquema)` y su `?id=` con `leerId(req)`.
+
+**Lógica compartida del panel** en `_lib/productos.js`:
+
+- `productoAdmin()`: el producto completo, con stock y estado, que la tienda no ve;
+- el slug único;
+- el orden de destacados;
+- el fin del día para los descuentos;
+- las alertas de stock.
 
 ## Rutas del front
 

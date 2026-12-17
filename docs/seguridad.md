@@ -1,6 +1,6 @@
 # Seguridad
 
-> Se actualiza en cada etapa. Última: **etapa 3 (autenticación)**.
+> Se actualiza en cada etapa. Última: **etapa 4 (gestión)**.
 
 Toda la seguridad real se resuelve en el servidor (las funciones de Netlify), porque lo que corre en el navegador se puede ver y modificar. En el código, cada medida lleva un comentario `// SEGURIDAD:` (o `# SEGURIDAD:` en los `.toml`) que explica qué ataque evita. Para encontrarlas todas:
 
@@ -66,16 +66,30 @@ git grep -n "SEGURIDAD:"
 | Registro de cuentas por cualquiera                         | No hay registro público. La cuenta se crea con `npm run crear-admin` desde la consola, con acceso al `.env`                                                                                                         | `scripts/crear-admin.js`                                  |
 | Cuerpos enormes (denegación de servicio)                   | Máximo 10 KB por pedido                                                                                                                                                                                             | `_lib/validacion.js`                                      |
 
+### Etapa 4 (gestión)
+
+| Riesgo                                                                                                                     | Medida                                                                                                                                                                       | Dónde                                           |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Un endpoint de gestión que se olvide de proteger                                                                           | Todos se arman con `crearHandlerAdmin()`, que verifica sesión y CSRF **antes** de llamar a cualquier función del endpoint. Un test recorre los 18 métodos de los 6 endpoints | `_lib/admin.js`, `admin-seguridad.test.js`      |
+| Inyección NoSQL en los datos del panel                                                                                     | Esquemas de Zod con `strictObject` (rechazan claves de más), `contieneOperadores()` y los ids del `?id=` validados                                                           | `_lib/validacion.js`, `_lib/admin.js`           |
+| Asignación masiva (_mass assignment_): mandar campos que no deberían poder cambiarse, como `slug`, `publicadoEn` o `fotos` | Solo se escriben los campos que define el esquema. Los demás los calcula el servidor                                                                                         | `admin-productos.js`                            |
+| Tipos raros (precio "1000", stock 1.5)                                                                                     | `z.number().int()` y validadores `$jsonSchema` con `int`                                                                                                                     | `_lib/validacion.js`, `scripts/lib/esquemas.js` |
+| Stock inconsistente por pedidos simultáneos                                                                                | `$inc` atómico, con la condición `stock >= -cambio` dentro de la misma operación. Probado con 20 pedidos a la vez                                                            | `admin-stock.js`                                |
+| Expresiones regulares con datos del usuario                                                                                | El slug se escapa antes de usarlo en `$regex`                                                                                                                                | `_lib/productos.js`                             |
+| Operaciones a medias                                                                                                       | Descuentos y destacados: si algún id no existe, no se aplica a ninguno                                                                                                       | `admin-descuentos.js`, `admin-productos.js`     |
+| Fotos huérfanas en Cloudinary                                                                                              | Se borran **antes** que el producto; si falla, el producto no se borra. Hasta la etapa 6, cualquier intento de borrar fotos falla a propósito                                | `admin-productos.js`, `_lib/fotos.js`           |
+| Datos rotos al eliminar                                                                                                    | Un material en uso no se puede eliminar (409). Al eliminar una colección, sus productos quedan sin colección                                                                 | `admin-materiales.js`, `admin-colecciones.js`   |
+
 ### Checklist de la especificación
 
-| Prueba                                                               | Estado                                                                                                                                             | Test automático        |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| Login con `{"usuario": {"$ne": null}}` da 400                        | ✅                                                                                                                                                 | `admin-login.test.js`  |
-| Cada endpoint `admin-*` sin cookie da 401                            | ✅ en los que exigen sesión (`admin-sesion` y `admin-password`). `admin-login`, `admin-logout` y `admin-recuperar` no la exigen, por su naturaleza | `admin-sesion.test.js` |
-| Seis intentos fallidos: el sexto da 429                              | ✅                                                                                                                                                 | `admin-login.test.js`  |
-| Sin claves en el repo (`git grep -i secret`)                         | Pendiente (etapa 8)                                                                                                                                | —                      |
-| Encabezados en securityheaders.com                                   | Pendiente (después del deploy)                                                                                                                     | —                      |
-| `<script>alert(1)</script>` como nombre de producto se ve como texto | Pendiente (etapas 4 y 5)                                                                                                                           | —                      |
+| Prueba                                                               | Estado                                                                                                                                                                                    | Test automático                                   |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Login con `{"usuario": {"$ne": null}}` da 400                        | ✅                                                                                                                                                                                        | `admin-login.test.js`                             |
+| Cada endpoint `admin-*` sin cookie da 401                            | ✅ en los que exigen sesión: `admin-sesion`, `admin-password` y los 6 de gestión, en todos sus métodos. `admin-login`, `admin-logout` y `admin-recuperar` no la exigen, por su naturaleza | `admin-sesion.test.js`, `admin-seguridad.test.js` |
+| Seis intentos fallidos: el sexto da 429                              | ✅                                                                                                                                                                                        | `admin-login.test.js`                             |
+| Sin claves en el repo (`git grep -i secret`)                         | Pendiente (etapa 8)                                                                                                                                                                       | —                                                 |
+| Encabezados en securityheaders.com                                   | Pendiente (después del deploy)                                                                                                                                                            | —                                                 |
+| `<script>alert(1)</script>` como nombre de producto se ve como texto | ✅ La API lo guarda tal cual, como texto. Falta comprobar que la tienda lo muestre como texto (etapa 5)                                                                                   | `admin-productos.test.js`                         |
 
 ### Por qué la CSP no está en `netlify.toml`
 
@@ -102,4 +116,4 @@ npm 11 bloquea por defecto los scripts de instalación de paquetes. Quedaron blo
 
 ## Pendiente (próximas etapas)
 
-Validación de los datos del panel (etapa 4), subida firmada a Cloudinary (etapa 6) y revisión final del checklist (etapa 8).
+Subida firmada y borrado real en Cloudinary (etapa 6), escape de textos en la tienda (etapa 5) y revisión final del checklist (etapa 8).
