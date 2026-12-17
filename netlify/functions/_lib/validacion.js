@@ -287,7 +287,34 @@ export const esquemaProductoNuevo = z.strictObject({
 })
 
 /** Cambios a un producto (PATCH /api/admin-productos?id=...): cualquier campo, al menos uno. */
-export const esquemaCambiosProducto = conAlgunCambio(z.strictObject(camposProducto).partial())
+/**
+ * public_id de una foto: de la carpeta del proyecto en Cloudinary, o una foto
+ * de muestra ("demo/…"). SEGURIDAD: el formato se valida acá; que la foto
+ * exista y sea de la carpeta lo verifica después la API contra Cloudinary.
+ */
+const publicIdFoto = z
+  .string()
+  .regex(
+    /^(nacar-atelier\/productos\/[A-Za-z0-9_-]{1,100}|demo\/[a-z0-9-]{1,50})$/,
+    'foto inválida',
+  )
+
+/**
+ * Cambios a un producto (PATCH /api/admin-productos?id=...): cualquier campo,
+ * al menos uno. `fotos` es la lista COMPLETA de fotos, en orden (la primera
+ * es la principal): las que no vienen se quitan, y las nuevas se agregan.
+ */
+export const esquemaCambiosProducto = conAlgunCambio(
+  z
+    .strictObject({
+      ...camposProducto,
+      fotos: z
+        .array(publicIdFoto)
+        .max(5, 'como máximo 5 fotos')
+        .refine((ids) => new Set(ids).size === ids.length, 'hay fotos repetidas'),
+    })
+    .partial(),
+)
 
 /** Orden de los destacados (PUT /api/admin-productos): la lista completa, en orden. */
 export const esquemaDestacados = z.strictObject({ destacados: listaDeIds(50) })
