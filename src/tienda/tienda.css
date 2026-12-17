@@ -295,6 +295,7 @@
 }
 .etiquetas__item {
   padding: 0.15rem 0.45rem;
+  white-space: nowrap;
   border: var(--borde-fino);
   background: var(--color-foto);
   font-size: 0.65rem;
@@ -472,6 +473,107 @@
   color: var(--color-taupe);
 }
 
+/* Esqueleto de carga: bloques arena del tamaño de una tarjeta. */
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+.esqueleto__foto {
+  aspect-ratio: 1;
+  background: var(--color-fondo-2);
+}
+.esqueleto__linea {
+  height: 0.8rem;
+  background: var(--color-fondo-2);
+}
+.esqueleto__linea--corta {
+  width: 40%;
+}
+/* Un pulso suave, que se apaga para quien pidió menos movimiento (base.css). */
+.esqueleto > * {
+  animation: pulso 1.4s ease-in-out infinite alternate;
+}
+@keyframes pulso {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* "Cómo comprar" en el inicio: tres pasos cortos con número serif. */
+.pasos-cortos {
+  display: grid;
+  gap: var(--espacio-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+.pasos-cortos li {
+  display: grid;
+  gap: var(--espacio-1);
+  padding-top: var(--espacio-3);
+  border-top: var(--borde-fino);
+  counter-increment: paso;
+  color: var(--color-texto-suave);
+}
+.pasos-cortos li::before {
+  content: counter(paso);
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-xl);
+  line-height: 1;
+  color: var(--color-acento);
+}
+.pasos-cortos__titulo {
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-l);
+  color: var(--color-texto);
+}
+.seccion__mas {
+  margin-top: var(--espacio-4);
+  text-align: center;
+}
+
+/* "Nosotras" en el inicio: foto de la feria y el comienzo del texto. */
+.nosotras-adelanto {
+  display: grid;
+  gap: var(--espacio-4);
+}
+.nosotras-adelanto__foto,
+.nosotras__foto {
+  margin: 0;
+  padding: var(--espacio-3);
+  background: var(--color-foto);
+  border: var(--borde-fino);
+}
+.nosotras-adelanto__foto img {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  object-fit: cover;
+}
+.nosotras-adelanto__texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-3);
+  color: var(--color-texto-suave);
+}
+.nosotras-adelanto__texto .seccion__titulo {
+  margin-bottom: 0;
+  color: var(--color-texto);
+}
+.nosotras__foto {
+  margin-bottom: var(--espacio-5);
+}
+.nosotras__foto figcaption {
+  margin-top: var(--espacio-2);
+  text-align: center;
+  color: var(--color-texto-suave);
+}
+
 /* ============================================================
    5. CATÁLOGO
    ============================================================ */
@@ -586,9 +688,17 @@
   margin-top: var(--espacio-3);
 }
 .producto__fotos {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--espacio-3);
+}
+/* Las etiquetas van sobre la foto principal, como en las tarjetas. */
+.producto__fotos > .etiquetas {
+  position: absolute;
+  top: var(--espacio-3);
+  left: var(--espacio-3);
+  right: var(--espacio-3);
 }
 .galeria .foto {
   border: var(--borde-fino);
@@ -649,6 +759,7 @@
 .acciones {
   display: grid;
   gap: var(--espacio-2);
+  max-width: 26rem;
   margin-block: var(--espacio-2);
 }
 .acciones__aviso {
@@ -681,7 +792,9 @@
 }
 .ficha-material__titulo {
   margin-bottom: var(--espacio-3);
-  font-size: var(--texto-m);
+  font-size: var(--texto-l);
+  text-transform: none;
+  letter-spacing: 0.01em;
 }
 .ficha-material__fila {
   display: grid;
@@ -694,6 +807,10 @@
 }
 .ficha-material__fila dd {
   margin: 0;
+}
+
+.relacionados {
+  margin-top: var(--espacio-2);
 }
 
 /* ============================================================
@@ -925,6 +1042,9 @@
    ============================================================ */
 
 @media (min-width: 40rem) {
+  .pasos-cortos {
+    grid-template-columns: repeat(3, 1fr);
+  }
   .grilla {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -933,12 +1053,6 @@
   }
   .filtros__campo:last-child {
     grid-column: auto;
-  }
-  .acciones {
-    grid-template-columns: 1fr 1fr;
-  }
-  .acciones__aviso {
-    grid-column: 1 / -1;
   }
   .contacto__links {
     grid-template-columns: max-content max-content;
@@ -981,5 +1095,10 @@
   }
   .fichas {
     grid-template-columns: 1fr 1fr;
+  }
+  .nosotras-adelanto {
+    grid-template-columns: 0.8fr 1fr;
+    align-items: center;
+    gap: var(--espacio-6);
   }
 }

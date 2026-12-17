@@ -37,7 +37,7 @@ export default function CuidaTuJoya() {
       <Separador />
 
       <h2 className="seccion__titulo">Los materiales</h2>
-      {cargando && <Cargando />}
+      {cargando && <Cargando texto="Cargando los materiales…" />}
       {error && <MensajeError error={error} />}
       {materiales && (
         <div className="fichas">

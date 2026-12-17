@@ -5,7 +5,9 @@
  * siempre a mano").
  *   - Si la lista tiene piezas: "Mi lista (n)" y lleva a la lista.
  *   - Si está vacía: "Escribinos" y abre el chat de WhatsApp.
- * En la página de la lista no aparece (ahí está el botón grande de consultar).
+ * En la página de la lista no aparece (ahí está el botón grande de consultar),
+ * y en la ficha de producto tampoco mientras la lista esté vacía (la ficha ya
+ * tiene su propio "Consultar por WhatsApp" y se pisarían).
  *
  * Recibe: nada. Devuelve: un link flotante, o nada.
  */
@@ -20,6 +22,7 @@ export default function BotonConsulta() {
   const { cantidadTotal } = useLista()
 
   if (pathname === '/lista') return null
+  if (pathname.startsWith('/producto/') && cantidadTotal === 0) return null
 
   if (cantidadTotal > 0) {
     return (

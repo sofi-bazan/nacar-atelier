@@ -7,7 +7,9 @@
  *   2. Destacados (los que eligió la dueña, en su orden).
  *   3. Colecciones, como un índice tipográfico (estilo catálogo en papel).
  *   4. Novedades (las piezas con la etiqueta "Nuevo").
- *   5. Cierre con una frase manuscrita.
+ *   5. Cómo comprar, en tres pasos.
+ *   6. Nosotras: foto de la marca en la feria y el comienzo de su texto.
+ *   7. Cierre con una frase manuscrita.
  *
  * Datos: /api/productos?destacados=1, /api/productos y /api/colecciones.
  */
@@ -17,9 +19,14 @@ import { IconoFlecha } from '../../compartido/componentes/Iconos.jsx'
 import Separador from '../../compartido/componentes/Separador.jsx'
 import Foto from '../componentes/Foto.jsx'
 import GrillaProductos from '../componentes/GrillaProductos.jsx'
-import { Cargando, MensajeError } from '../componentes/Estado.jsx'
+import { EsqueletoGrilla, MensajeError } from '../componentes/Estado.jsx'
 import { useConfiguracion } from '../contexto/useTienda.js'
 import { LEMA } from '../textos.js'
+
+/** El primer párrafo de un texto (los párrafos se separan con una línea en blanco). */
+function primerParrafo(texto) {
+  return texto.split(/\n\s*\n/)[0].trim()
+}
 
 /** Máximo de novedades en el inicio. */
 const MAXIMO_NOVEDADES = 4
@@ -75,7 +82,7 @@ export default function Inicio() {
         <h2 id="titulo-destacados" className="seccion__titulo">
           Destacados
         </h2>
-        {destacados.cargando && <Cargando />}
+        {destacados.cargando && <EsqueletoGrilla cantidad={4} />}
         {destacados.error && <MensajeError error={destacados.error} />}
         {destacados.datos && <GrillaProductos productos={destacados.datos} />}
       </section>
@@ -115,6 +122,57 @@ export default function Inicio() {
           </section>
         </>
       )}
+
+      <Separador />
+
+      <section className="seccion contenedor" aria-labelledby="titulo-como-comprar">
+        <h2 id="titulo-como-comprar" className="seccion__titulo">
+          Cómo comprar
+        </h2>
+        <ol className="pasos-cortos">
+          <li>
+            <span className="pasos-cortos__titulo">Elegí</span>
+            Sumá a tu lista las piezas que te gusten.
+          </li>
+          <li>
+            <span className="pasos-cortos__titulo">Consultá</span>
+            Un solo mensaje de WhatsApp con todas.
+          </li>
+          <li>
+            <span className="pasos-cortos__titulo">Recibí</span>
+            Coordinamos el pago y te la enviamos a todo el país.
+          </li>
+        </ol>
+        <p className="seccion__mas">
+          <Link to="/como-comprar" className="link-flecha">
+            Pagos, envíos y cambios <IconoFlecha />
+          </Link>
+        </p>
+      </section>
+
+      <Separador />
+
+      <section className="nosotras-adelanto contenedor" aria-labelledby="titulo-nosotras">
+        <figure className="nosotras-adelanto__foto">
+          <img
+            src="/img/feria-1.jpeg"
+            alt="Las chicas de Nacar Atelier con su puesto en la Feria Andina"
+            width="1200"
+            height="1600"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+        <div className="nosotras-adelanto__texto">
+          <h2 id="titulo-nosotras" className="seccion__titulo">
+            Nosotras
+          </h2>
+          <p>{primerParrafo(textos.nosotras)}</p>
+          <Link to="/nosotras" className="link-flecha">
+            Conocenos <IconoFlecha />
+          </Link>
+        </div>
+      </section>
 
       <p className="cierre manuscrita">Lo simple a veces es más</p>
     </>

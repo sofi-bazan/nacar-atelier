@@ -24,6 +24,7 @@ import Precio from '../componentes/Precio.jsx'
 import FichaMaterial from '../componentes/FichaMaterial.jsx'
 import Parrafos from '../componentes/Parrafos.jsx'
 import { Cargando, MensajeError } from '../componentes/Estado.jsx'
+import GrillaProductos from '../componentes/GrillaProductos.jsx'
 import { useConfiguracion, useLista } from '../contexto/useTienda.js'
 import { linkWhatsapp, mensajeProducto } from '../whatsapp.js'
 import { FRASE_CIERRE, TEXTO_DISPONIBILIDAD, nombreCategoria } from '../textos.js'
@@ -54,6 +55,27 @@ function Galeria({ producto }) {
         </ul>
       )}
     </div>
+  )
+}
+
+/** Máximo de piezas en "También te puede gustar". */
+const MAXIMO_RELACIONADOS = 4
+
+/**
+ * "También te puede gustar": otras piezas de la misma categoría, disponibles
+ * primero (la API ya pone las agotadas al final). Si no hay otras, no se muestra.
+ */
+function Relacionados({ producto }) {
+  const { datos } = useDatos(`/api/productos?categoria=${producto.categoria}`)
+  const otros = (datos ?? []).filter((p) => p.id !== producto.id).slice(0, MAXIMO_RELACIONADOS)
+  if (otros.length === 0) return null
+  return (
+    <section className="relacionados" aria-labelledby="titulo-relacionados">
+      <h2 id="titulo-relacionados" className="seccion__titulo">
+        También te puede gustar
+      </h2>
+      <GrillaProductos productos={otros} />
+    </section>
   )
 }
 
@@ -115,7 +137,7 @@ export default function Producto() {
     cargando,
   } = useDatos(`/api/producto?slug=${encodeURIComponent(slug)}`)
 
-  if (cargando) return <Cargando />
+  if (cargando) return <Cargando texto="Cargando la pieza…" pantallaCompleta />
   // Un slug inexistente (o un borrador) responde 404; uno mal formado, 400.
   if (error?.estado === 404 || error?.estado === 400) return <NoEncontrada />
   if (error) {
@@ -198,6 +220,9 @@ export default function Producto() {
 
       <Separador />
       <p className="cierre manuscrita">{FRASE_CIERRE}</p>
+
+      <Separador />
+      <Relacionados producto={producto} />
     </article>
   )
 }

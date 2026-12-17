@@ -24,17 +24,51 @@
 /** Prefijo de los public_id que no son de Cloudinary sino fotos de muestra. */
 const PREFIJO_DEMO = 'demo/'
 
+/** Arma una foto de muestra a partir de un archivo de public/img/ y su tamaño real. */
+function fotoDemo(archivo, ancho, alto) {
+  return Object.freeze({
+    publicId: `${PREFIJO_DEMO}${archivo.replace(/\.\w+$/, '')}`,
+    url: `/img/${archivo}`,
+    ancho,
+    alto,
+    orden: 0,
+  })
+}
+
 /**
- * Foto de muestra: public/img/muestra-nacar.jpeg (447 × 447 px).
- * La usan los productos de prueba hasta que haya fotos reales.
+ * Fotos de muestra (archivos de public/img/, provistos por la marca). Las
+ * usan los productos de prueba hasta que haya fotos reales en Cloudinary.
  */
-export const FOTO_DEMO = Object.freeze({
-  publicId: `${PREFIJO_DEMO}muestra-nacar`,
-  url: '/img/muestra-nacar.jpeg',
-  ancho: 447,
-  alto: 447,
-  orden: 0,
+export const FOTOS_DEMO = Object.freeze({
+  nacar: fotoDemo('muestra-nacar.jpeg', 447, 447),
+  cadenas: fotoDemo('muestra-1.jpeg', 1242, 1600),
+  pulseras: fotoDemo('muestra-2.jpeg', 1290, 1469),
+  mesaFeria: fotoDemo('feria-2.jpeg', 960, 1280),
 })
+
+/** La foto de muestra general (la concha de nácar). */
+export const FOTO_DEMO = FOTOS_DEMO.nacar
+
+/**
+ * Fotos de muestra de un producto de prueba según su categoría, con el
+ * orden ya puesto (la primera es la principal). `variante` alterna entre
+ * combinaciones, para que no todas las piezas se vean iguales:
+ *   collares → cadenas + mesa de la feria, mesa + cadenas, o solo cadenas
+ *   pulseras → pulseras en la muñeca
+ *   aros y anillos → la concha de nácar
+ */
+export function fotosDemoPara(categoria, variante = 0) {
+  const opcionesCollares = [
+    [FOTOS_DEMO.cadenas, FOTOS_DEMO.mesaFeria],
+    [FOTOS_DEMO.mesaFeria, FOTOS_DEMO.cadenas],
+    [FOTOS_DEMO.cadenas],
+  ]
+  const fotos = {
+    collares: opcionesCollares[variante % opcionesCollares.length],
+    pulseras: [FOTOS_DEMO.pulseras],
+  }[categoria] ?? [FOTOS_DEMO.nacar]
+  return fotos.map((foto, orden) => ({ ...foto, orden }))
+}
 
 /** true si la foto es de muestra (no está en Cloudinary). */
 export function esFotoDemo(publicId) {

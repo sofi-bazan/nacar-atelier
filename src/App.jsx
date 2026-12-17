@@ -20,6 +20,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import LayoutTienda from './tienda/LayoutTienda.jsx'
+import Cargando from './compartido/componentes/Cargando.jsx'
 import Inicio from './tienda/paginas/Inicio.jsx'
 import Catalogo from './tienda/paginas/Catalogo.jsx'
 import Producto from './tienda/paginas/Producto.jsx'
@@ -50,7 +51,7 @@ export default function App() {
       <Route
         path="/gestion/*"
         element={
-          <Suspense fallback={<p className="contenedor">Cargando…</p>}>
+          <Suspense fallback={<Cargando texto="Abriendo el panel…" pantallaCompleta />}>
             <Gestion />
           </Suspense>
         }

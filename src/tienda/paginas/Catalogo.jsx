@@ -17,7 +17,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useDatos } from '../../compartido/useDatos.js'
 import GrillaProductos from '../componentes/GrillaProductos.jsx'
-import { Cargando, MensajeError } from '../componentes/Estado.jsx'
+import { EsqueletoGrilla, MensajeError } from '../componentes/Estado.jsx'
 import { CATEGORIAS, ORDENES } from '../textos.js'
 
 /** Parámetros de la URL que entiende el catálogo (y que se mandan a la API). */
@@ -114,7 +114,7 @@ export default function Catalogo() {
           type="search"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar: perlas, ágata, corazón…"
+          placeholder="Buscar piezas…"
           maxLength={60}
           enterKeyHint="search"
         />
@@ -180,7 +180,7 @@ export default function Catalogo() {
         )}
       </div>
 
-      {resultado.cargando && <Cargando texto="Buscando piezas…" />}
+      {resultado.cargando && <EsqueletoGrilla cantidad={6} texto="Buscando piezas…" />}
       {resultado.error && <MensajeError error={resultado.error} />}
       {resultado.datos && (
         <GrillaProductos

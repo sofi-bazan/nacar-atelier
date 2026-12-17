@@ -124,3 +124,21 @@ export function IconoGota({ tamano = 18, titulo }) {
     </svg>
   )
 }
+
+/** Flecha fina hacia arriba (subir en una lista ordenable). */
+export function IconoSubir({ tamano = 16, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M12 19V5M7 10l5-5 5 5" />
+    </svg>
+  )
+}
+
+/** Flecha fina hacia abajo (bajar en una lista ordenable). */
+export function IconoBajar({ tamano = 16, titulo }) {
+  return (
+    <svg {...trazo(tamano, titulo)}>
+      <path d="M12 5v14M7 14l5 5 5-5" />
+    </svg>
+  )
+}
