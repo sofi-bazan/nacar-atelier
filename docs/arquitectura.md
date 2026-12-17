@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Se actualiza en cada etapa. Última: **etapa 7 (panel), adelantada antes de la 6 (fotos)**.
+> Se actualiza en cada etapa. Última: **etapa 6 (fotos con Cloudinary)**.
 
 ## Vista general
 
@@ -187,7 +187,27 @@ App.jsx ── /gestion/* (React.lazy: se descarga aparte)
 
 **La sesión no se lee en el navegador:** la cookie es `HttpOnly`. Al abrir `/gestion`, el panel pregunta a `GET /api/admin-sesion`.
 
-**Subida de fotos:** la pantalla de un producto muestra sus fotos y un aviso. La subida llega con Cloudinary (etapa 6).
+## Cómo funcionan las fotos
+
+```text
+SUBIR (panel, por cada foto)
+1. comprimirFoto(): en el navegador, a 2000 px y JPEG 85 % (sin EXIF/GPS)
+2. POST /api/cloudinary-firma  ──►  firma (solo con sesión)
+3. POST https://api.cloudinary.com/v1_1/<nube>/image/upload  (directo, con la firma)
+      ◄── public_id
+4. PATCH /api/admin-productos?id=…  { fotos: [public_id, …] }
+      └─ la API verifica cada foto nueva contra Cloudinary y guarda url/ancho/alto reales
+
+MOSTRAR (tienda)
+<img src=".../upload/f_auto,q_auto,c_limit,w_800/…" srcset="…w_600 600w, …w_1200 1200w" sizes="…">
+      └─ el navegador elige el ancho justo; Cloudinary lo manda en AVIF/WebP
+
+QUITAR / ELIMINAR
+quitar una foto:      guardar el producto → borrar de Cloudinary (si falla, queda huérfana)
+eliminar un producto: borrar de Cloudinary → borrar el producto (si falla, no se borra)
+```
+
+Las fotos **no pasan por las funciones de Netlify**, que tienen límite de tamaño y de tiempo: van del navegador a Cloudinary. Las fotos de muestra (`/img/…`, `public_id` `demo/…`) no están en Cloudinary: se muestran tal cual y nunca se intentan borrar.
 
 ## Diseño
 

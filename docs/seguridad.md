@@ -1,6 +1,6 @@
 # Seguridad
 
-> Se actualiza en cada etapa. Última: **etapa 7 (panel)**.
+> Se actualiza en cada etapa. Última: **etapa 6 (fotos con Cloudinary)**.
 
 Toda la seguridad real se resuelve en el servidor (las funciones de Netlify), porque lo que corre en el navegador se puede ver y modificar. En el código, cada medida lleva un comentario `// SEGURIDAD:` (o `# SEGURIDAD:` en los `.toml`) que explica qué ataque evita. Para encontrarlas todas:
 
@@ -105,6 +105,19 @@ git grep -n "SEGURIDAD:"
 | El panel en buscadores                        | `<meta name="robots" content="noindex">`, además del encabezado y `robots.txt`                                                                  | `Gestion.jsx`                          |
 | Peso y exposición del código del panel        | Se carga aparte (`React.lazy`), con su propio CSS. Igual, ver el código del panel no da acceso a nada: todo lo protege el servidor              | `App.jsx`                              |
 
+### Etapa 6 (fotos con Cloudinary)
+
+| Riesgo                                       | Medida                                                                                                                                                                                                                          | Dónde                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Que cualquiera suba fotos a la cuenta        | **Subida firmada.** La firma la da `/api/cloudinary-firma`, que exige sesión. La carpeta y los formatos van **dentro** de lo firmado: si el navegador los cambia, Cloudinary rechaza la subida. La firma vence a los 10 minutos | `_lib/cloudinary.js`, `cloudinary-firma.js` |
+| Robo de la clave secreta                     | `CLOUDINARY_API_SECRET` solo se usa en el servidor; un test verifica que la respuesta de la firma no la incluye                                                                                                                 | `_lib/cloudinary.js`, `cloudinary.test.js`  |
+| Colgar en un producto una foto ajena o falsa | Cada foto nueva se verifica contra la API de Cloudinary: tiene que existir, estar en `nacar-atelier/productos/`, ser imagen y pesar menos de 10 MB. URL y medidas se toman de Cloudinary, no del pedido                         | `verificarFoto()`, `admin-productos.js`     |
+| Ubicación GPS de la dueña en las fotos       | El panel redibuja la foto en un canvas y la vuelve a codificar: se pierden los metadatos EXIF (incluido el GPS) antes de subirla                                                                                                | `src/gestion/subirFotos.js`                 |
+| Archivos que no son fotos o enormes          | El panel acepta solo imágenes de hasta 25 MB y las comprime; Cloudinary solo acepta los formatos firmados                                                                                                                       | `subirFotos.js`, `_lib/cloudinary.js`       |
+| Producto apuntando a fotos borradas          | Al quitar fotos, primero se guarda el producto y **después** se borran de Cloudinary. Al eliminar un producto, al revés: primero las fotos y, si falla, el producto no se borra                                                 | `admin-productos.js`                        |
+| Fotos huérfanas ocupando el plan gratis      | `npm run limpiar-fotos` las lista (y con `--borrar` las borra). Ignora las de menos de 24 horas, por si es una subida en curso                                                                                                  | `scripts/limpiar-fotos.js`                  |
+| CSP                                          | Ya permitía la subida (`connect-src https://api.cloudinary.com`) y las fotos (`img-src https://res.cloudinary.com`)                                                                                                             | `vite.config.js`                            |
+
 ### Checklist de la especificación
 
 | Prueba                                                               | Estado                                                                                                                                                                                    | Test automático                                      |
@@ -141,4 +154,4 @@ npm 11 bloquea por defecto los scripts de instalación de paquetes. Quedaron blo
 
 ## Pendiente (próximas etapas)
 
-Subida firmada y borrado real en Cloudinary (etapa 6), panel (etapa 7) y revisión final del checklist (etapa 8).
+Revisión final del checklist después del deploy (etapa 8).

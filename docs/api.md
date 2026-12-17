@@ -1,6 +1,6 @@
 # API
 
-> Se actualiza en cada etapa. Última: **etapa 4 (gestión)**. La subida de fotos llega en la etapa 6.
+> Se actualiza en cada etapa. Última: **etapa 6 (fotos con Cloudinary)**.
 
 ## Convenciones
 
@@ -231,6 +231,42 @@ Todos exigen sesión y que el pedido venga del panel, igual que `admin-sesion`. 
 - `fotos` con su `publicId`;
 - `descuento` tal como está guardado, aunque esté vencido, con `vigente: true/false`;
 - `alerta`: `agotado`, `stock-bajo` o `null` (solo en los publicados).
+
+### Fotos de un producto
+
+Las fotos se cambian con el mismo `PATCH /api/admin-productos?id=…`, mandando `fotos`: la **lista completa** de `public_id`, en orden. La primera es la principal.
+
+```json
+{ "fotos": ["nacar-atelier/productos/abc123", "nacar-atelier/productos/def456"] }
+```
+
+- **Las que ya tenía** se conservan tal cual, con su nuevo orden.
+- **Las nuevas** se verifican contra Cloudinary: tienen que existir, estar en `nacar-atelier/productos/`, ser una imagen y pesar menos de 10 MB. La `url`, el `ancho` y el `alto` se toman de Cloudinary, no del pedido.
+- **Las que no vienen** se borran de Cloudinary **después** de guardar. Si ese borrado falla, el producto igual queda guardado y el error va al log; la foto queda huérfana y la limpia `npm run limpiar-fotos`.
+- **400 si:**
+  - hay más de 5 fotos o alguna repetida;
+  - un `public_id` no tiene el formato esperado;
+  - se intenta agregar una foto de muestra (`demo/…`) que el producto no tenía;
+  - Cloudinary no reconoce una foto;
+  - un producto **publicado** quedaría sin fotos.
+
+### `POST /api/cloudinary-firma`
+
+Exige sesión. Devuelve los datos firmados para subir **una** foto directo a Cloudinary:
+
+```json
+{
+  "nube": "…",
+  "clave": "…",
+  "timestamp": 1797524557,
+  "folder": "nacar-atelier/productos",
+  "allowed_formats": "jpg,jpeg,png,webp,heic,heif",
+  "firma": "…",
+  "venceEn": 600
+}
+```
+
+El panel manda la foto a `https://api.cloudinary.com/v1_1/<nube>/image/upload` con `file`, `api_key` (= `clave`), `timestamp`, `folder`, `allowed_formats` y `signature` (= `firma`). Si cualquiera de esos datos cambia, la firma no coincide y Cloudinary rechaza la subida. La clave **secreta** nunca sale del servidor.
 
 ### `POST /api/admin-stock`
 

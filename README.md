@@ -4,7 +4,7 @@ Tienda web de **Nacar Atelier**, una marca de accesorios de Mendoza, Argentina (
 
 Es un **catálogo de consulta**: las clientas ven los productos, arman una lista y consultan por WhatsApp, donde se cierra la venta. No hay pago dentro de la página. La dueña maneja productos, fotos, stock y descuentos desde un panel privado.
 
-> Estado: **tienda y panel completos** (etapas 1 a 5 y 7). Falta conectar los servicios: fotos con Cloudinary (etapa 6), mails con Resend, Atlas y el deploy en Netlify (etapa 8).
+> Estado: **tienda, panel y fotos completos** (etapas 1 a 7). Falta el cierre (etapa 8): Atlas, Resend con dominio propio, deploy en Netlify, tests de punta a punta, CI y manual para la dueña.
 
 ## Stack
 
@@ -100,21 +100,22 @@ Get-Process mongod-x64* | Stop-Process
 
 ## Scripts
 
-| Comando                   | Qué hace                                                                 |
-| ------------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`             | Front + API juntos con `netlify dev` (puerto 8888)                       |
-| `npm run dev:front`       | Solo el front con Vite (puerto 5173), sin API                            |
-| `npm run build`           | Arma el sitio para producción en `dist/`                                 |
-| `npm run preview`         | Sirve el `dist/` armado, para revisarlo                                  |
-| `npm run lint`            | Revisa el código con ESLint                                              |
-| `npm run format`          | Formatea todo el código con Prettier                                     |
-| `npm run format:check`    | Verifica el formato sin cambiar nada (lo usa la CI)                      |
-| `npm run db:local`        | Base MongoDB local para desarrollo (puerto 27018)                        |
-| `npm run db:indices`      | Crea o actualiza colecciones, validadores e índices                      |
-| `npm run db:datos-prueba` | Carga los datos de prueba (pide `-- --confirmar` si la base no es local) |
-| `npm run crear-admin`     | Crea la cuenta de administradora (pide los datos por consola)            |
-| `npm test`                | Corre los tests unitarios y de integración una vez                       |
-| `npm run test:watch`      | Corre los tests y los repite al guardar                                  |
+| Comando                   | Qué hace                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| `npm run dev`             | Front + API juntos con `netlify dev` (puerto 8888)                              |
+| `npm run dev:front`       | Solo el front con Vite (puerto 5173), sin API                                   |
+| `npm run build`           | Arma el sitio para producción en `dist/`                                        |
+| `npm run preview`         | Sirve el `dist/` armado, para revisarlo                                         |
+| `npm run lint`            | Revisa el código con ESLint                                                     |
+| `npm run format`          | Formatea todo el código con Prettier                                            |
+| `npm run format:check`    | Verifica el formato sin cambiar nada (lo usa la CI)                             |
+| `npm run db:local`        | Base MongoDB local para desarrollo (puerto 27018)                               |
+| `npm run db:indices`      | Crea o actualiza colecciones, validadores e índices                             |
+| `npm run db:datos-prueba` | Carga los datos de prueba (pide `-- --confirmar` si la base no es local)        |
+| `npm run crear-admin`     | Crea la cuenta de administradora (pide los datos por consola)                   |
+| `npm run limpiar-fotos`   | Lista las fotos de Cloudinary que ningún producto usa (`-- --borrar` las borra) |
+| `npm test`                | Corre los tests unitarios y de integración una vez                              |
+| `npm run test:watch`      | Corre los tests y los repite al guardar                                         |
 
 ## Estructura
 

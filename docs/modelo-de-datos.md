@@ -1,6 +1,6 @@
 # Modelo de datos
 
-> Se actualiza en cada etapa. Última: **etapa 4**. Están implementadas las seis colecciones de la especificación.
+> Se actualiza en cada etapa. Última: **etapa 6**. Están implementadas las seis colecciones de la especificación.
 
 El diseño de referencia está en la sección "Modelo de datos en MongoDB" de [especificacion.md](especificacion.md). Este documento describe lo que efectivamente quedó implementado, y las diferencias con la especificación.
 
@@ -110,15 +110,16 @@ Un documento por intento fallido de login (o de contraseña actual) y por pedido
 
 ### Reglas que aplica el panel (etapa 4)
 
-| Campo             | Regla                                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `slug`            | Sigue al nombre mientras el producto nunca se publicó; después queda fijo. En las colecciones, fijo desde que se crean |
-| `estado`          | Para pasar a `publicado` hace falta al menos una foto                                                                  |
-| `publicadoEn`     | Se guarda en la **primera** publicación; volver de borrador no la cambia                                               |
-| `ordenDestacado`  | Se asigna solo al marcar `destacado` (va al final) y se borra al desmarcarlo                                           |
-| `descuento.hasta` | Se guarda como el fin del día elegido en Argentina (00:00 del día siguiente, UTC-3)                                    |
-| `materialId`      | Un material en uso no se puede eliminar                                                                                |
-| `coleccionId`     | Al eliminar una colección, queda en `null`                                                                             |
+| Campo             | Regla                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slug`            | Sigue al nombre mientras el producto nunca se publicó; después queda fijo. En las colecciones, fijo desde que se crean                         |
+| `estado`          | Para pasar a `publicado` hace falta al menos una foto; un publicado no puede quedarse sin fotos                                                |
+| `fotos`           | `publicId` de Cloudinary (`nacar-atelier/productos/…`) o de muestra (`demo/…`). `url`, `ancho` y `alto` los da Cloudinary al verificar la foto |
+| `publicadoEn`     | Se guarda en la **primera** publicación; volver de borrador no la cambia                                                                       |
+| `ordenDestacado`  | Se asigna solo al marcar `destacado` (va al final) y se borra al desmarcarlo                                                                   |
+| `descuento.hasta` | Se guarda como el fin del día elegido en Argentina (00:00 del día siguiente, UTC-3)                                                            |
+| `materialId`      | Un material en uso no se puede eliminar                                                                                                        |
+| `coleccionId`     | Al eliminar una colección, queda en `null`                                                                                                     |
 
 ## Índices
 
