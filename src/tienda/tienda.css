@@ -313,6 +313,15 @@
   color: var(--color-texto-suave);
 }
 
+/* Etiquetas más chicas solo en el celular */
+@media (max-width: 39.99rem) {
+  .etiquetas__item {
+    padding: 0.1rem 0.3rem;
+    font-size: 0.55rem;
+    letter-spacing: 0.05em;
+  }
+}
+
 .precio {
   display: flex;
   align-items: baseline;

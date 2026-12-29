@@ -19,15 +19,29 @@ Guía paso a paso para poner la tienda en línea. Según la especificación, las
 
 1. **Creá un cluster gratis (M0).**
    - **Región:** elegí **AWS / N. Virginia (us-east-1)** u **Ohio (us-east-2)**. Las funciones de Netlify corren en Estados Unidos (Ohio) en el plan gratis: con la base cerca, cada pedido tarda menos. Una base en São Paulo sumaría un viaje largo en cada consulta.
-2. **Usuario de la base** (_Database Access_):
-   - Usuario, por ejemplo, `nacar-app`.
-   - **Contraseña larga y aleatoria:** usá el botón _Autogenerate_.
-   - **Permisos mínimos:** _Specific privileges_ → `readWrite` **solo** sobre la base `nacar-atelier`. **No** uses _Atlas admin_.
+2. **Dos usuarios de la base** (_Database Access_), cada uno con lo justo para lo suyo. Los dos con **contraseña larga y aleatoria** (botón _Autogenerate_). **Ninguno** con _Atlas admin_.
+
+   | Usuario       | Lo usa                                                            | Permisos (_Specific privileges_)                  |
+   | ------------- | ----------------------------------------------------------------- | ------------------------------------------------- |
+   | `nacar-app`   | La tienda, desde Netlify                                          | `readWrite` sobre `nacar-atelier`                 |
+   | `nacar-setup` | Vos, desde tu compu, para preparar la base, respaldar y restaurar | `readWrite` **y** `dbAdmin` sobre `nacar-atelier` |
+
+   `db:indices` necesita `dbAdmin`: crea los validadores de cada colección y, si ya existe, los actualiza con el comando `collMod`. Con solo `readWrite` falla con _user is not allowed to do action [collMod]_.
+
+   La app no necesita ese permiso, y así, si se filtrara la URI de Netlify, nadie podría cambiar ni quitar los validadores. La contraseña de `nacar-setup` no se carga en ningún lado: solo en tu `.env` mientras la usás.
+
+   Si querés una base de demo (`nacar-demo`, ver el paso 5), sumale a `nacar-setup` los mismos permisos sobre esa base.
+
 3. **Acceso por red** (_Network Access_): agregá `0.0.0.0/0` (desde cualquier lugar).
    - Las funciones de Netlify no tienen una IP fija, así que no se puede restringir por IP.
    - La protección real es el usuario con contraseña larga y permisos mínimos.
-4. **Cadena de conexión:** _Connect_ → _Drivers_ → copiá la URI y reemplazá `<password>`. Es el valor de `MONGODB_URI`.
-5. **Preparar la base desde tu compu.** Con la URI de Atlas en el `.env` y `MONGODB_DB=nacar-atelier`:
+4. **Cadena de conexión:** _Connect_ → _Drivers_ → copiá la URI y reemplazá `<db_username>` y `<db_password>`. Armá dos:
+   - **con `nacar-app`:** es el `MONGODB_URI` de Netlify;
+   - **con `nacar-setup`:** es la que ponés en tu `.env` para el paso 5.
+
+   Si la contraseña tiene símbolos (`@`, `:`, `/`, `%`…), tienen que ir codificados en la URI. Lo más simple es generar una con solo letras y números.
+
+5. **Preparar la base desde tu compu.** Con la URI de `nacar-setup` en el `.env` y `MONGODB_DB=nacar-atelier`:
 
    ```bash
    npm run db:indices       # colecciones, validadores e índices
@@ -69,6 +83,13 @@ Ya está creada y probada. Para producción no hay que cambiar nada: las mismas 
 
    `URL_SITIO` es importante: el panel rechaza los pedidos que vienen de otro origen (protección CSRF), y el mail de recuperación y la vista previa al compartir arman sus links con ella.
 
+   **Sumá también `SECRETS_SCAN_OMIT_KEYS` = `MONGODB_DB,URL_SITIO,MAIL_REMITENTE`.** Netlify revisa que el valor de ninguna variable aparezca en el código o en el build. Estas tres no son secretas y aparecen a propósito:
+   - `nacar-atelier` es el nombre del proyecto y de la carpeta de fotos;
+   - la URL va en la vista previa al compartir;
+   - el remitente se ve en cada mail.
+
+   Sin esta variable, el build falla con _Secret env var "MONGODB_DB"'s value detected_. Las claves de verdad (`MONGODB_URI`, `JWT_SECRET`, Cloudinary, Resend) siguen controladas. No uses `SECRETS_SCAN_ENABLED=false`, que apaga el control para todas.
+
 4. **Ahorrar créditos** (especificación). En _Project configuration → Build & deploy → Branches and deploy contexts_:
    - **Production branch:** `main`.
    - **Branch deploys:** _None_. Un push a `develop` no publica nada.
@@ -104,12 +125,12 @@ Cerrá el checklist de seguridad de la especificación (ver [seguridad.md](segur
 
 ## 8. Mantenimiento
 
-| Qué                                                           | Cada cuánto                                     | Comando                                                                                                   |
-| ------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Respaldo de la base (Atlas M0 no tiene respaldos automáticos) | Una vez por semana, o antes de un cambio grande | `npm run respaldar`, con el `.env` apuntando a Atlas. Guardá la carpeta `respaldos/…` en un Drive privado |
-| Fotos huérfanas en Cloudinary                                 | Una vez por mes                                 | `npm run limpiar-fotos` (y `-- --borrar` si hay)                                                          |
-| Consumo de Netlify y Cloudinary                               | Una vez por mes                                 | En el panel de cada servicio (_Usage_)                                                                    |
-| Dependencias con problemas de seguridad                       | Cada tanto                                      | `npm audit --omit=dev`                                                                                    |
+| Qué                                                           | Cada cuánto                                     | Comando                                                                                                                           |
+| ------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Respaldo de la base (Atlas M0 no tiene respaldos automáticos) | Una vez por semana, o antes de un cambio grande | `npm run respaldar`, con el `.env` apuntando a Atlas (usuario `nacar-setup`). Guardá la carpeta `respaldos/…` en un Drive privado |
+| Fotos huérfanas en Cloudinary                                 | Una vez por mes                                 | `npm run limpiar-fotos` (y `-- --borrar` si hay)                                                                                  |
+| Consumo de Netlify y Cloudinary                               | Una vez por mes                                 | En el panel de cada servicio (_Usage_)                                                                                            |
+| Dependencias con problemas de seguridad                       | Cada tanto                                      | `npm audit --omit=dev`                                                                                                            |
 
 **Para restaurar un respaldo** (por ejemplo, en una base nueva):
 
